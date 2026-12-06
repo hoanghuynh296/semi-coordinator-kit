@@ -28,8 +28,15 @@ coordination around it.
 - **When.** Every task issue of a UI unit carries `Draft: required` or `Draft: not needed`
   (`templates/task-issue.md`). Rule: a new screen or page, a layout change of an existing page,
   or a flow of several steps → `required`. Copy, bug, spacing or token fixes, design-system
-  syncs and changes that follow an approved draft → `not needed`. The coordinator sets it in
-  `ticket.md`; the owner can override it.
+  syncs and changes that follow an approved draft → `not needed` (rule-based, not asked).
+- **Ask first.** Where the rule says `required` (a draft is possible), the coordinator
+  does not decide `Draft:` alone. Before it starts the agent it ends its turn asking the owner
+  whether to make a draft to preview, with two `wrap_up` actions, labels in the owner's language
+  from the profile (Vietnamese: **[Làm nháp]** / **[Bỏ qua nháp]**; plain-text question where
+  `wrap_up` does not exist). Several such issues in one round: one message. The answer sets the
+  issue's line in the same turn the agent is started: [Làm nháp] → `Draft: required`; [Bỏ qua
+  nháp] → `Draft: not needed` and a note "draft skipped by owner". Skipped: the brief has no
+  draft phase, the agent builds and opens the PR, and review needs no `Draft approved` comment.
 - **Phase 1, draft (agent).** The agent builds the screens on a route no menu links to (a
   `_draft` route) with typed mock fixtures, every state switchable, and runs the draft on its
   worktree's own dev server (offset port, the group's `dev-servers.md`), kept up while the owner

@@ -31,6 +31,11 @@ Start the named milestone or stretch of work. Reread `references/pitfalls.md`.
    working at once and 10 starts per owner message on Claude Code; the rest go to "Pending
    starts" and start on the next owner turn; another repo's agent only as `user_asked`, never
    a card):
+   - Draft question first: for each issue still `Draft: ask owner` (UI unit, a draft is
+     possible), end this turn asking the owner once for all of them, with `wrap_up` actions
+     [Làm nháp] / [Bỏ qua nháp] in the profile's owner language (`packs/ui-product.md`, "Ask
+     first (C-063)"). The answer turn is the start turn: set `Draft: required` / `not needed`
+     on each issue, then start the agents. [Bỏ qua nháp]: no draft phase in the brief.
    - Split first: per issue, subagent or session by the delegation split
      (`references/sessions.md`, "Subagent or session"; the profile's `Delegation:` line wins).
      Self-contained one-round work outside the risk areas, under about 150k: a background
