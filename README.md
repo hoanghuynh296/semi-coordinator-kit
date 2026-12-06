@@ -37,7 +37,7 @@ Or from a shell: `claude plugin marketplace add hoanghuynh296/semi-plugins`, the
 `claude plugin install coordinator@semi`. This needs `hoanghuynh296/semi-plugins` to be public and to hold the
 `coordinator` entry. The same marketplace carries the design plugin
 (`design-system@semi`). Coming from the old `coordinator@coordinator-marketplace`: README
-"Changes", "Upgrade to 0.15.1". Restart the session (or run
+"Changes", "Upgrade to 0.15.1" (then 0.15.2). Restart the session (or run
 `/reload-plugins`) after installing. Requirements: `gh` (authenticated for your own repos),
 `git`, `python3`; `jq` is used when present.
 
@@ -231,7 +231,6 @@ id and must register again.
 ## Layout
 
 ```text
-.claude-plugin/marketplace.json   the old coordinator-marketplace, kept for installs not yet moved to semi
 plugins/coordinator/
   .claude-plugin/plugin.json
   skills/coordinator/SKILL.md
@@ -282,6 +281,14 @@ lane jobs; run it locally with the template path when a change touches `bootstra
 
 ## Changes
 
+- **0.15.2** (2026-12-06): a patch release: the kit's own marketplace file is gone (#130).
+  `.claude-plugin/marketplace.json` (the old `coordinator-marketplace`) is removed; the only
+  marketplace is `semi` in `hoanghuynh296/semi-plugins`. `plugin.json` files stay. The manifest
+  test no longer reads the file; the 0.15.1 shared-marketplace checks are unchanged.
+  - **Upgrade to 0.15.2 (each machine, from 0.15.1; projects: nothing to do).** Installs through
+    `coordinator@semi` update with `claude plugin marketplace update semi`. A machine still on
+    `coordinator@coordinator-marketplace` follows the 0.15.1 upgrade list (it can no longer update
+    through the old name).
 - **0.15.1** (2026-12-05): a patch release: one shared marketplace and the renamed repo (#127).
   The repo is now `hoanghuynh296/semi-coordinator-kit` (GitHub redirects the old name). The plugin
   is published in the shared marketplace `hoanghuynh296/semi-plugins` (name `semi`) as
@@ -299,7 +306,7 @@ lane jobs; run it locally with the template path when a change touches `bootstra
     `hoanghuynh296/semi-plugins` sets the `coordinator` entry's `ref` and `version`; the release is
     done when it is merged and `claude plugin marketplace update semi` shows it
     (`milestone-close.md` step 8, README "Releasing the kit").
-  - `.claude-plugin/marketplace.json` (the old `coordinator-marketplace`) stays in this release
+  - the kit's own marketplace file (the old `coordinator-marketplace`) stays in this release
     for installs that still update through it; a later release removes it.
   - **Upgrade to 0.15.1 (each machine, from 0.15.0; projects: nothing to do).** Precondition:
     `hoanghuynh296/semi-plugins` is public and holds the `coordinator` entry.

@@ -49,18 +49,16 @@ for group, names in re.findall(r"`(references/(?:packs|templates)/)`: ((?:`[A-Za
 assert not missing, f"named but missing: {missing}"
 PY
 
-python3 -I - "$plugin" "$root" <<'PY' && ok "plugin.json and marketplace.json agree" || bad "manifest mismatch"
+python3 -I - "$plugin" "$root" <<'PY' && ok "the two plugin.json files agree" || bad "manifest mismatch"
 import json, os, sys
 plugin, root = sys.argv[1:3]
 p = json.load(open(os.path.join(plugin, ".claude-plugin", "plugin.json")))
 ag_p = json.load(open(os.path.join(plugin, "plugin.json")))
 ag_h = json.load(open(os.path.join(plugin, "hooks.json")))
-m = json.load(open(os.path.join(root, ".claude-plugin", "marketplace.json")))
-entry = m["plugins"][0]
-assert entry["name"] == p["name"] == ag_p["name"], "entry name and manifest names differ"
+assert p["name"] == ag_p["name"], "manifest names differ"
 assert p["version"] == ag_p["version"], "Claude and Antigravity plugin.json versions differ"
 assert "coordinator-hooks" in ag_h, "Antigravity root hooks.json missing coordinator-hooks"
-assert os.path.isdir(os.path.join(root, entry["source"])), "plugin source path missing"
+assert not os.path.exists(os.path.join(root, ".claude-plugin", "market" + "place.json")), "the kit has no marketplace file (#130)"
 assert p["version"].count(".") == 2, "version is not x.y.z"
 PY
 
@@ -284,8 +282,8 @@ assert any("ci-watch-reminder.sh" in x["command"] for e in h["UserPromptSubmit"]
 m = [e["matcher"] for e in h["PostToolUse"] if any("ci-watch-reminder.sh" in x["command"] for x in e["hooks"])]
 assert m and "ReadNotifications" in m[0] and "FetchInboxMessage" in m[0]
 PY3
-grep -q '^- \*\*0\.11\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.11\.1\*\*' "$root/README.md" && grep -q '^- \*\*0\.12\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.14\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.14\.1\*\*' "$root/README.md" && grep -q '^- \*\*0\.15\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.15\.1\*\* (2026-12-05)' "$root/README.md" && grep -q '"version": "0.15.1"' "$plugin/.claude-plugin/plugin.json" \
-  && ok "README changelog and plugin.json at 0.15.1" || bad "0.15.1 missing from README or plugin.json"
+grep -q '^- \*\*0\.11\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.11\.1\*\*' "$root/README.md" && grep -q '^- \*\*0\.12\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.14\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.14\.1\*\*' "$root/README.md" && grep -q '^- \*\*0\.15\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.15\.1\*\* (2026-12-05)' "$root/README.md" && grep -q '^- \*\*0\.15\.2\*\* (2026-12-06)' "$root/README.md" && grep -q '"version": "0.15.2"' "$plugin/.claude-plugin/plugin.json" \
+  && ok "README changelog and plugin.json at 0.15.2" || bad "0.15.2 missing from README or plugin.json"
 # Agents keep their Claude Code frontmatter (#40): Claude tool names, read-only Reviewer, no model.
 python3 -I - "$plugin" <<'PY4' && ok "agents keep Claude Code frontmatter" || bad "agent frontmatter lost its Claude Code tools or names a model"
 import os, sys
@@ -606,7 +604,7 @@ has references/procedures/audit.md 'Owner merge asks:\*\*' && has references/pro
   && ok "audit flags owner merge asks the profile does not back" || bad "audit lacks the owner merge asks check"
 # Runtime parity (#55): SKILL lists what Antigravity does not enforce and where its release
 # install comes from; README documents that install. (The two manifest versions: the
-# "plugin.json and marketplace.json agree" check above.)
+# "the two plugin.json files agree" check above.)
 has SKILL.md 'Silent: the merge reminder and the Next-sent note' && has SKILL.md 'No builder exemption in the edit guard' \
   && has SKILL.md 'no merge let-through in the rotation guard' && has SKILL.md '`UNVERIFIED` whether PreInvocation hooks run' \
   && has SKILL.md 'scripts/ag-install.sh' && ! has SKILL.md 'mechanical hook guards' \
