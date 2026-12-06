@@ -31,24 +31,32 @@ coordination around it.
   syncs and changes that follow an approved draft → `not needed`. The coordinator sets it in
   `ticket.md`; the owner can override it.
 - **Phase 1, draft (agent).** The agent builds the screens on a route no menu links to (a
-  `_draft` route) with typed mock fixtures, every state switchable, then sends the owner the
-  screenshots with `SendUserFile` (three per screen: `<screen>-desktop.png`,
-  `<screen>-ipad.png`, `<screen>-iphone.png`, plus key states; saved outside the worktree: untracked shots stop it
-  being pruned; the group's worktree standard, if any) and reports to the coordinator
-  by message. The FIRST line starts with `Draft ready:` (issue number), then the draft URL,
-  the screenshot files per screen, what is mocked, and `Context: <k tokens>`. Then it waits,
-  like after "PR ready". A draft PR, if one is opened, is never merged as it is.
+  `_draft` route) with typed mock fixtures, every state switchable, and runs the draft on its
+  worktree's own dev server (offset port, the group's `dev-servers.md`), kept up while the owner
+  reviews. If the screen needs a login, it gives a fictional seeded account (never a real or
+  production one). It reports to the coordinator by message. The FIRST line starts with
+  `Draft ready:` (issue number), then the draft URL, the login if any, what is mocked, and
+  `Context: <k tokens>`; no screenshot files by default. Then it ends its turn with two
+  `wrap_up` actions, labels in the owner's language from the profile (Vietnamese: **[Gửi ảnh]**
+  and **[Duyệt]**); where `wrap_up` does not exist, plain text asking the same. A local URL does
+  not open away from the Mac mini: when the owner is away, screenshots are the default. A draft
+  PR, if one is opened, is never merged as it is.
+  - **[Gửi ảnh]:** the agent sends three screenshots per screen with `SendUserFile`
+    (`<screen>-desktop.png`, `<screen>-ipad.png`, `<screen>-iphone.png`, plus key states; saved
+    outside the worktree: untracked shots stop it being pruned; the group's worktree standard,
+    if any).
+  - **[Duyệt]:** the agent stops its draft server and reports the approval to the coordinator.
 - **Phase 2, owner review.** The owner answers in the agent's session or to the coordinator:
-  approve, or change requests. Change requests go to the agent, which updates the draft, sends
-  new screenshots and reports `Draft ready:` again. On approval the coordinator comments
-  `Draft approved: <YYYY-MM-DD>` on the issue (with a link to the owner's words, or "in chat"),
-  notes it in the unit's row of `COORDINATION.md`, and sends the agent
+  approve, or change requests. Change requests go to the agent, which edits the draft (same URL)
+  and reports `Draft ready:` again with the two buttons. On approval (**[Duyệt]**) the
+  coordinator comments `Draft approved: <YYYY-MM-DD>` on the issue (with a link to the owner's
+  words, or "in chat"), notes it in the unit's row of `COORDINATION.md`, and sends the agent
   `Next: build #<n> (same session)`. The coordinator never approves a draft itself.
 - **Phase 3, build (same agent, same issue).** The build of the same issue is not a next issue:
   `Next: build #<n> (same session)` is an exception to the same-session rule (its cap, the
   "no session can be started" condition and the 3-in-a-row count do not apply; context
   thresholds do). The agent keeps the draft's components, replaces the fixtures with the real
-  data, adds tests and navigation, deletes the `_draft` route and its fixtures in the same PR,
+  data, adds tests and navigation, stops the draft server before the build starts, deletes the `_draft` route and its fixtures in the same PR,
   and reports "PR ready" as usual. A change beyond the approved draft goes back to the owner
   as a new `Draft ready:`, never straight into the PR.
 - **Waiting.** `Draft ready` is a waiting state like `PR ready`: the agent's turn may end
