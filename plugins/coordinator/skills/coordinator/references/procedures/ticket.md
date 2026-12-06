@@ -25,9 +25,11 @@ group, before step 1:
    anything specific), scope in and out, the `Run:` line (`references/roles.md`, "Model and effort"; your
    pick, no owner question), dependencies, notes. Write for a reader who has not
    seen this conversation. For a unit under the `ui-product` pack, set the `Draft:` line:
-   a new screen, a layout change, or a multi-step flow → `Draft: required`; a copy, bug,
-   spacing or token fix, a design-system sync, or a change that follows an approved draft →
-   `Draft: not needed` (`packs/ui-product.md`). The owner may override it. Built on an outside
+   a copy, bug, spacing or token fix, a design-system sync, or a change that follows an
+   approved draft → `Draft: not needed` (rule-based, not asked). A new screen, a layout change,
+   or a multi-step flow: do not decide alone; write `Draft: ask owner` and ask [Làm nháp] /
+   [Bỏ qua nháp] before the agent starts (`packs/ui-product.md`, "Ask first"); the
+   answer sets `required` / `not needed`. Built on an outside
    integration: the `Live proof:` line ("Live proof" below).
 3. **Group and size.** Place the issue in a release group of the unit in `ROADMAP.md`, or start
    a new group (name, target version). Size it: **large** (changes UI or an API, a breaking or
