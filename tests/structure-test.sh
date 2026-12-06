@@ -282,8 +282,8 @@ assert any("ci-watch-reminder.sh" in x["command"] for e in h["UserPromptSubmit"]
 m = [e["matcher"] for e in h["PostToolUse"] if any("ci-watch-reminder.sh" in x["command"] for x in e["hooks"])]
 assert m and "ReadNotifications" in m[0] and "FetchInboxMessage" in m[0]
 PY3
-grep -q '^- \*\*0\.11\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.11\.1\*\*' "$root/README.md" && grep -q '^- \*\*0\.12\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.14\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.14\.1\*\*' "$root/README.md" && grep -q '^- \*\*0\.15\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.15\.1\*\* (2026-12-05)' "$root/README.md" && grep -q '^- \*\*0\.15\.2\*\* (2026-12-06)' "$root/README.md" && grep -q '"version": "0.15.2"' "$plugin/.claude-plugin/plugin.json" \
-  && ok "README changelog and plugin.json at 0.15.2" || bad "0.15.2 missing from README or plugin.json"
+grep -q '^- \*\*0\.11\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.11\.1\*\*' "$root/README.md" && grep -q '^- \*\*0\.12\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.14\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.14\.1\*\*' "$root/README.md" && grep -q '^- \*\*0\.15\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.15\.1\*\* (2026-12-05)' "$root/README.md" && grep -q '^- \*\*0\.15\.2\*\* (2026-12-06)' "$root/README.md" && grep -q '^- \*\*0\.15\.3\*\* (2026-12-06)' "$root/README.md" && grep -q '"version": "0.15.3"' "$plugin/.claude-plugin/plugin.json" \
+  && ok "README changelog and plugin.json at 0.15.3" || bad "0.15.3 missing from README or plugin.json"
 # Agents keep their Claude Code frontmatter (#40): Claude tool names, read-only Reviewer, no model.
 python3 -I - "$plugin" <<'PY4' && ok "agents keep Claude Code frontmatter" || bad "agent frontmatter lost its Claude Code tools or names a model"
 import os, sys

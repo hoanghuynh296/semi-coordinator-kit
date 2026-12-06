@@ -37,7 +37,7 @@ Or from a shell: `claude plugin marketplace add hoanghuynh296/semi-plugins`, the
 `claude plugin install coordinator@semi`. This needs `hoanghuynh296/semi-plugins` to be public and to hold the
 `coordinator` entry. The same marketplace carries the design plugin
 (`design-system@semi`). Coming from the old `coordinator@coordinator-marketplace`: README
-"Changes", "Upgrade to 0.15.1" (then 0.15.2). Restart the session (or run
+"Changes", "Upgrade to 0.15.1" (then 0.15.2, 0.15.3). Restart the session (or run
 `/reload-plugins`) after installing. Requirements: `gh` (authenticated for your own repos),
 `git`, `python3`; `jq` is used when present.
 
@@ -281,6 +281,13 @@ lane jobs; run it locally with the template path when a change touches `bootstra
 
 ## Changes
 
+- **0.15.3** (2026-12-06): a patch release: UI drafts are reviewed live (#132, PR #133). The agent
+  runs the draft on its worktree dev server with a fictional seeded account and ends with the
+  buttons [Gửi ảnh] / [Duyệt]; screenshots are sent only on [Gửi ảnh] or when the owner is away.
+  - Before a frontend task starts, the coordinator asks the owner [Làm nháp] / [Bỏ qua nháp];
+    skipping means no draft phase (#134, PR #136).
+  - **Upgrade to 0.15.3 (each machine, from 0.15.2; projects: nothing to do).** Installs through
+    `coordinator@semi` update with `claude plugin marketplace update semi`.
 - **0.15.2** (2026-12-06): a patch release: the kit's own marketplace file is gone (#130).
   `.claude-plugin/marketplace.json` (the old `coordinator-marketplace`) is removed; the only
   marketplace is `semi` in `hoanghuynh296/semi-plugins`. `plugin.json` files stay. The manifest
