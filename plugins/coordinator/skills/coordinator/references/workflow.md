@@ -69,7 +69,7 @@ until it has.
    the coordinator when CI ends (green, red or stale-head). Review runs in parallel.
    Gate green, per the profile: the local gate's evidence and CI green on the reported head,
    checked by the coordinator, not taken from the report. Merge only then.
-   On "Draft ready" (no merge, no CI watch): the owner reviews the screenshots. Pass change
+   On "Draft ready" (no merge, no CI watch): the owner reviews the live draft (URL and seeded login in the report) and answers with [Gửi ảnh] (screenshots) or [Duyệt]. Pass change
    requests to the agent; on the owner's approval comment `Draft approved: <date>` on the
    issue, note it in the unit's row and send `Next: build #<n> (same session)`. That is the
    same issue's build phase, not a next issue, so the same-session conditions do not apply.
