@@ -284,6 +284,8 @@ lane jobs; run it locally with the template path when a change touches `bootstra
 - **0.15.3** (2026-12-06): a patch release: UI drafts are reviewed live (#132, PR #133). The agent
   runs the draft on its worktree dev server with a fictional seeded account and ends with the
   buttons [Gửi ảnh] / [Duyệt]; screenshots are sent only on [Gửi ảnh] or when the owner is away.
+  - Before a frontend task starts, the coordinator asks the owner [Làm nháp] / [Bỏ qua nháp];
+    skipping means no draft phase (#134, PR #136).
   - **Upgrade to 0.15.3 (each machine, from 0.15.2; projects: nothing to do).** Installs through
     `coordinator@semi` update with `claude plugin marketplace update semi`.
 - **0.15.2** (2026-12-06): a patch release: the kit's own marketplace file is gone (#130).
