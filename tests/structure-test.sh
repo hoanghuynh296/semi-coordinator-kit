@@ -316,10 +316,15 @@ has references/profile.md 'Same-session cap: 175k' && has references/templates/P
 for f in SKILL.md references/workflow.md references/profile.md references/pitfalls.md references/procedures/review-merge.md references/templates/PROFILE.md; do
   [ -f "$skill/$f" ] && ! grep -q '50% of \(the unit.s \)\?soft' "$skill/$f" && ok "$f has no 50%-of-soft rule" || bad "$f is missing or still has the 50%-of-soft rule"
 done
-# C-015 / C-017 defaults (#24): coordinator 300k/450k, Reviewer size trigger, one ledger commit per turn.
-for f in SKILL.md references/profile.md references/templates/PROFILE.md; do
-  has "$f" '300k' && has "$f" '450k' && has "$f" '--role coordinator' && ok "$f gives the coordinator 300k / 450k" || bad "$f lacks the coordinator 300k / 450k"
+# Coordinator 250k/450k (#142; C-015), C-017 defaults (#24): Reviewer size trigger, one ledger commit per turn.
+for pair in 'SKILL.md|coordinator 250k / 450k' 'references/profile.md|coordinator soft 250k, hard 450k' \
+            'references/templates/PROFILE.md|Coordinator: soft <250k>, hard <450k>'; do
+  f="${pair%%|*}"
+  has "$f" "${pair#*|}" && has "$f" '--role coordinator' && ok "$f gives the coordinator 250k / 450k" || bad "$f lacks the coordinator 250k / 450k"
 done
+# pitfalls.md tells a past incident; README "Changes" is history.
+if grep -r '300k\|300000' "$plugin" | grep -v '/references/pitfalls.md:' >/dev/null || sed '/^## Changes$/,$d' "$root/README.md" | grep '300k' >/dev/null; then
+  bad "a 300k default is left (#142)"; else ok "no 300k default left (#142)"; fi
 ! grep -rq 'soft 400k, hard 700k' "$skill" && ok "no 400k / 700k coordinator default left" || bad "an old 700k coordinator default is left"
 # #149: the Reviewer on every PR and every new head; no size threshold is left.
 for f in references/procedures/review-merge.md references/profile.md references/templates/PROFILE.md \

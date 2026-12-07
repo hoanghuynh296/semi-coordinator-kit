@@ -50,9 +50,17 @@ none "ok: no prompt output"                "$(prompt c-ok)"
 none "ok: no stop output"                  "$(stop c-ok)"
 none "unregistered: silent at 900k"        "$(prompt lane-1)$(stop lane-1)"
 out="$(prompt c-soft)"
-has  "soft: the one line"                  'Coordinator at 320k / soft 300k: rotate now (procedure handover.md, then a replacement)' "$out"
+has  "soft: the one line"                  'Coordinator at 320k / soft 250k: rotate now (procedure handover.md, then a replacement)' "$out"
 has  "soft: UserPromptSubmit context"      '"hookEventName":"UserPromptSubmit","additionalContext"' "$out"
 none "soft: Stop does not block"           "$(stop c-soft)"
+has  "soft: the line repeats next turn"    'Coordinator at 320k / soft 250k: rotate now' "$(prompt c-soft)"
+reg c-under; transcript c-under 249999
+none "249999: ok, no output"               "$(prompt c-under)$(stop c-under)"
+reg c-at;    transcript c-at 250000
+has  "250k: soft line"                     'Coordinator at 250k / soft 250k: rotate now' "$(prompt c-at)"
+none "250k: no Stop output"                "$(stop c-at)"
+reg c-top;   transcript c-top 449999
+none "just under hard: no Stop output"     "$(stop c-top)"
 out="$(prompt c-hard)"
 has  "hard: prompt line says this turn"    'Coordinator at 460k / hard 450k: rotate in this turn' "$out"
 out="$(stop c-hard)"
@@ -71,6 +79,9 @@ gl="$(cat "$COORDINATOR_HOME/give-ups.log" 2>/dev/null)"
 has  "hard: next turn blocks again"        '"decision":"block"' "$(stop c-hard false)"
 
 echo "--- PROFILE Budgets"
+printf '# Profile\n\n## 7. Budgets\n\n- Coordinator: soft 300k, hard 450k.\n' >"$L/coordination/PROFILE.md"
+reg c-own; transcript c-own 260000
+none "profile: its own soft 300k wins over the default" "$(prompt c-own)$(stop c-own)"
 printf '# Profile\n\n## 7. Budgets\n\n- Context, soft: 250k. Hard: 400k. Coordinator: soft 200k, hard 260k.\n' >"$L/coordination/PROFILE.md"
 reg c-prof; transcript c-prof 230000
 has  "profile: 230k is past the coordinator's 200k" 'Coordinator at 230k / soft 200k' "$(prompt c-prof)"
@@ -78,7 +89,7 @@ transcript c-prof 270000
 has  "profile: 270k is past its hard 260k"          '"decision":"block"' "$(stop c-prof)"
 chmod 000 "$L/coordination/PROFILE.md"
 if [[ -r "$L/coordination/PROFILE.md" ]]; then ok "unreadable profile: skipped (running as root)"
-else none "unreadable profile: kit defaults (270k is ok)" "$(prompt c-prof)"; fi
+else transcript c-prof 240000; none "unreadable profile: kit defaults (240k is ok)" "$(prompt c-prof)"; fi
 chmod 644 "$L/coordination/PROFILE.md"; rm -f "$L/coordination/PROFILE.md"
 
 echo "--- turns the owner did not start"
@@ -195,7 +206,7 @@ ags() { printf '{"conversationId":"%s","hookEventName":"Stop","continuationActiv
 has  "AG ok: neutral prompt answer"        '{}' "$(agp ag-ok)"
 has  "AG ok: neutral stop answer"          '{"decision":"stop"}' "$(ags ag-ok)"
 out="$(agp ag-soft)"
-has  "AG soft: same line, injectSteps"     '{"injectSteps":[{"systemMessage":{"systemMessage":"Coordinator at 320k / soft 300k: rotate now (procedure handover.md, then a replacement)"}}]}' "$out"
+has  "AG soft: same line, injectSteps"     '{"injectSteps":[{"systemMessage":{"systemMessage":"Coordinator at 320k / soft 250k: rotate now (procedure handover.md, then a replacement)"}}]}' "$out"
 has  "AG hard: Stop continues (blocks)"    '"decision":"continue"' "$(ags ag-hard)"
 mkdir -p "$L/coordination/handover"; echo "# Handover" >"$L/coordination/handover/coordinator.md"; git -C "$L" add -A; git -C "$L" commit -qm ho2
 has  "AG hard + handover since registration: stop" '{"decision":"stop"}' "$(ags ag-hard)"

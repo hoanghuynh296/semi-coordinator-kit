@@ -151,7 +151,7 @@ write code; then say so in the profile and register without the guard.
 
 Context thresholds for rotation, report length, run limits, ledger size budget. Defaults:
 agents soft 250k, hard 400k (or 75% of the model's context window, whichever is lower); the
-coordinator soft 300k, hard 450k on any model and window (a coordinator's context grows with every merge and message, so it rotates on tokens, not on window size; `check-context.sh` uses them for a
+coordinator soft 250k, hard 450k on any model and window (a coordinator's context grows with every merge and message, so it rotates on tokens, not on window size; `check-context.sh` uses them for a
 `Coordinator: …` session or `--role coordinator`); reports in 6
 lines, `COORDINATION.md` at most 80 lines. Thresholds may differ per model. For a small
 window, soft is capped at 50% and hard at 75% of it (a 200k window: soft 100k, hard 150k).
@@ -177,8 +177,8 @@ valid as that project's limits until its next edit.
 
 `check-context.sh --profile <ledger>` reads soft and hard per role from this section (a
 coordinator is a `Coordinator: …` session or `--role coordinator`) and reports `ok`, `SOFT` or
-`HARD` with the threshold it used (`334k / soft 300k: SOFT`). Write each value as a number with
-a `k` or `m` suffix after the word `soft` or `hard`, and name the role (`Coordinator: soft 300k,
+`HARD` with the threshold it used (`334k / soft 250k: SOFT`). Write each value as a number with
+a `k` or `m` suffix after the word `soft` or `hard`, and name the role (`Coordinator: soft 250k,
 hard 450k`); a bullet without a role word is about agents. `--soft <n> --hard <n> [--window
 <n>]` override it. One run applies one window: run it once per model group when they differ.
 
