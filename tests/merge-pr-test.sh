@@ -4,7 +4,8 @@
 # records the pending Next so the Stop guard holds (Claude Code and Antigravity payloads);
 # exempt heads; per-issue archive line and worktree removal; at most 6 lines; refuses a base the
 # profile's "Owner approves merges into:" names unless --owner-approved; refuses without a
-# Reviewer pass for the exact head (#149), with the release/* and backmerge/* rules.
+# Reviewer pass for the exact head (#149), with the release/* and backmerge/* rules; merges without
+# checks only for a repo on the profile's "Repos without PR CI:" line with no run for the head (#164).
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 plugin="$root/plugins/coordinator"
@@ -36,7 +37,7 @@ case "$1 $2" in
   "repo view") cat "$F/default" ;;
   "pr list") echo "$*" >>"$F/list.log"; if [[ -f "$F/list" ]]; then out "$F/list"; else echo "[]"; fi ;;
   "api graphql") echo "$*" >>"$F/graphql.log"; out "$F/graphql" ;;
-  "api "*) f="$F/api/$(printf '%s' "$2" | tr '/.' '__')"; if [[ -f "$f" ]]; then out "$f"; else echo "HTTP 404" >&2; exit 1; fi ;;
+  "api "*) f="$F/api/$(printf '%s' "$2" | tr '/.?=' '____')"; if [[ -f "$f" ]]; then out "$f"; else echo "HTTP 404" >&2; exit 1; fi ;;
 esac
 GH
 chmod +x "$tmp/gh"
@@ -188,7 +189,7 @@ case_ coordinator/ledger; rm -rf "$V"; run o/r 7 abcdef1 --session $SID
 expect "coordinator/* needs a verdict" 1 "no Reviewer pass recorded"; nomerge "coordinator head"
 
 # Exemptions by content (#149). apif <api path> <json>: what the fake gh api returns.
-apif() { mkdir -p "$FAKE/api"; printf '%s' "$2" >"$FAKE/api/$(printf '%s' "$1" | tr '/.' '__')"; }
+apif() { mkdir -p "$FAKE/api"; printf '%s' "$2" >"$FAKE/api/$(printf '%s' "$1" | tr '/.?=' '____')"; }
 cmp_() { apif "repos/o/r/compare/main...$1" "{\"status\":\"$2\",\"total_commits\":0,\"commits\":[]}"; }
 case_ backmerge/v1.2.0; rm -rf "$V"; cmp_ $SHA behind; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
 expect "backmerge/* behind the default branch needs no verdict" 0 "no Next message: exempt head backmerge/v1.2.0"
@@ -336,6 +337,68 @@ for pv in 'Owner approves merges into: none.:0' 'Owner approves merges into: <no
     expect "profile '${pv%:*}' lets the coordinator merge develop" 0 "merged into develop"
   fi
 done
+
+# Repos without PR CI (#164). noci_case [profile line] [runs answer]: no checks on the head, the
+# profile holds the line, the runs API answers (default: no run).
+N="$tmp/noci"; mkdir -p "$N/coordination"
+RUNS="repos/o/r/actions/runs?head_sha=$SHA"; NORUN='{"total_count":0,"workflow_runs":[]}'
+noci_case() {
+  case_; echo "ERR no checks reported on the 'feat' branch" >"$FAKE/checks"
+  printf -- '- Integration branch: develop.\n%s\n' "${1-- Repos without PR CI: o/r.}" >"$N/coordination/PROFILE.md"
+  apif "$RUNS" "${2-$NORUN}"
+}
+noci_run() { run o/r 7 abcdef1 --session $SID --ledger "$N"; }
+noci_refused() { # name needle
+  expect "$1" 1 "$2"; nomerge "$1"; [[ "$(lines)" == 1 ]] && ok "$1: one line" || bad "$1: one line" "$out"; }
+noci_case; noci_run
+expect "listed repo with no checks and no run merges" 0 "merged into develop (merge, abcdef1); no CI (profile); closed o/r#12"
+[[ "$(printf '%s\n' "$out" | head -n 1)" == *"no CI (profile)"* && "$(lines)" -le 6 ]] \
+  && ok "no-CI merge: marked on line 1, at most 6 lines" || bad "no-CI merge output" "$out"
+noci_case; run o/r 7 abcdef1 --session $SID --ledger "$N" --per-issue "Agent: core #12" --repo-dir "$tmp/g/none"
+[[ "$(lines)" -le 6 ]] && ok "no-CI per-issue merge is at most 6 lines" || bad "no-CI per-issue lines" "$out"
+noci_case '- Repos without PR CI: o/a, O/R.'; noci_run
+expect "second item, other case, trailing period merges" 0 "no CI (profile)"
+noci_case; touch "$FAKE/state-fail"; noci_run
+expect "unknown merge state still says no CI" 4 "merge state unknown; no CI (profile)"
+case_; mkdir -p "$N/coordination"; echo "- Repos without PR CI: o/r." >"$N/coordination/PROFILE.md"; noci_run
+[[ $rc -eq 0 && "$out" != *"no CI"* ]] && ok "listed repo with green checks is not marked no CI" || bad "listed with checks" "$out"
+
+for line in '- Integration branch: develop.' '- Repos without PR CI: none.' \
+    '- Repos without PR CI: <owner/repo, ...>.' 'We have no list of Repos without PR CI: o/r.' \
+    '  - Repos without PR CI: o/r.' $'```\n- Repos without PR CI: o/r.\n```' \
+    '- Repos without PR CI: o/r2.' '- Repos without PR CI: o/*.' '- Repos without PR CI: none, o/r' \
+    '- Repos without PR CI: o/a (not o/r), o/r' $'- Repos without PR CI: none.\n- Repos without PR CI: o/r.'; do
+  noci_case "$line"; noci_run
+  noci_refused "not listed: '${line//$'\n'/ / }'" "refused: no CI checks on abcdef1"
+done
+noci_case '- Repos without PR CI: none.'; noci_run
+[[ "$out" == *"the owner decides that line (a DECISIONS.md row)"* && "$out" != *"by hand"* && "$out" != *--ledger* ]] \
+  && ok "unlisted refusal: owner decides, no hand merge, no --ledger hint" || bad "unlisted refusal text" "$out"
+noci_case; run o/r 7 abcdef1 --session $SID
+noci_refused "no --ledger lists nothing" "pass --ledger so the profile is read"
+[[ "$out" == *"the owner decides"* && "$out" != *"by hand"* ]] && ok "no --ledger refusal: owner decides" || bad "no --ledger text" "$out"
+noci_case; rm "$N/coordination/PROFILE.md"; noci_run
+noci_refused "--ledger without PROFILE.md lists nothing" "refused: no CI checks"
+if [[ "$(id -u)" != 0 ]]; then
+  noci_case; chmod 000 "$N/coordination/PROFILE.md"; noci_run; chmod 600 "$N/coordination/PROFILE.md"
+  expect "unreadable PROFILE.md lists nothing" 1 "refused: no CI checks"; nomerge "unreadable PROFILE.md"
+fi
+noci_case; rm -rf "$V"; noci_run
+noci_refused "listed repo still needs a Reviewer pass" "no Reviewer pass recorded"
+noci_case; echo '[{"name":"t","bucket":"fail"}]' >"$FAKE/checks"; noci_run
+noci_refused "listed repo with a failed check" "CI red on abcdef1: t"
+noci_case; echo '[{"name":"t","bucket":"pending"}]' >"$FAKE/checks"; noci_run
+noci_refused "listed repo with a pending check" "CI pending on abcdef1: t"
+noci_case '- Repos without PR CI: o/r.' '{"total_count":1,"workflow_runs":[{}]}'; noci_run
+noci_refused "listed repo with a run for the head" "GitHub has 1 workflow run(s) for this head"
+for a in 'ERR HTTP 502' 'not json' '{"workflow_runs":[]}' '[]' '{"total_count":"0"}' '{"total_count":false}'; do
+  noci_case '- Repos without PR CI: o/r.' "$a"; noci_run
+  noci_refused "runs answer '$a'" "cannot read the workflow runs"
+done
+noci_case; { echo "- Repos without PR CI: o/r."; echo "- Owner approves merges into: develop."; } >"$N/coordination/PROFILE.md"; noci_run
+expect "listed repo, owner-approved base without --owner-approved" 1 "need the owner's approval"; nomerge "no-CI owner base"
+noci_case; echo "ERR HTTP 500" >"$FAKE/checks"; noci_run
+expect "listed repo, another pr checks error exits 2" 2 "error: gh pr checks: HTTP 500"; nomerge "checks error"
 
 # An unregistered session leaves no state dir behind
 case_; run o/r 7 abcdef1 --session typo-sess
