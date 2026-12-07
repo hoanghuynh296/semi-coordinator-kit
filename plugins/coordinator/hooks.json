@@ -9,6 +9,16 @@
             "command": "bash ./hooks/coordinator-guard.sh"
           }
         ]
+      },
+      {
+        "matcher": "run_command|mcp__ccd_pr__set_auto_merge|mcp__github__merge_pull_request|mcp__plugin_github_github__merge_pull_request",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./hooks/merge-guard.sh",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "PostToolUse": [

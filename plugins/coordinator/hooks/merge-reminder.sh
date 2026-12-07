@@ -61,49 +61,13 @@ if ! command -v python3 >/dev/null 2>&1; then emit "$generic (python3 missing: t
 # /bin/bash 3.2 scans a heredoc body inside "$(...)" for quotes, and the backticks below
 # end in "unexpected EOF while looking for matching ``'" there.
 IFS= read -r -d '' reader <<'PY' || true
-import json, os, re, subprocess, sys, time
+import json, subprocess, sys, time
 gh, cwd, cmd = sys.argv[1], sys.argv[2], sys.argv[3]
 try:
     deadline = time.monotonic() + float(sys.argv[4])   # one budget for every gh call
 except (IndexError, ValueError):
     deadline = time.monotonic() + 20
-sq, var = r"'[^']*'", r"\$(?:\w+|\{\w+\}|[?#])"
-sub = r"""\$\((?:'[^']*'|"[^"$`\\]*"|[^()'"`\\\#<])*\)"""        # $(...), nothing nested but plain quotes
-dq = r'"(?:[^"$`\\]|\\[\s\S]|' + var + "|" + sub + ')*"'
-atom = "|".join([sq, dq, sub, var, r"\\[^\n]", r"[\w./:@%+,=~-]"])
-token = re.compile(r"(?P<sp>[ \t]+|\\\n|#[^\n]*)|(?P<redir>[0-9]*(?:>>?|<)(?:&(?P<fd>[0-9]+))?|&>>?)|(?P<sep>&&|\|\||[;|\n])"
-                   r"|(?P<word>(?:" + atom + r")(?:" + atom + r"|#|\\\n)*)")
-opts = r"(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+"
-may_merge = re.compile(r"\bgh" + opts + "pr" + opts + r"merge\b")
-shells = re.compile(r"(?<![\w.-])(sh|bash|zsh|dash|ksh|eval|xargs|ssh|source|trap|alias)(?![\w.-])")
 slug = re.compile(r"(?:github\.com/)?([\w.-]+/[\w.-]+)")
-
-def commands(text):
-    """The simple commands of a plain list (words, quotes, redirections, joined by ; | && || newline;
-    $X and $(...) are words nobody can read), each as [(value, as written)]; None when there is more
-    to it."""
-    out, words, i, target = [], [], 0, False
-    while i < len(text):
-        m = token.match(text, i)
-        if not m:
-            return None
-        i = m.end()
-        if m.group("word"):
-            if not target:              # a redirection's target is no argument
-                raw = re.sub("(" + dq + "|" + sq + r")|\\\n", lambda q: q.group(1) or "", m.group())
-                words.append((re.sub(r"""'([^']*)'|"([^"]*)\"""", lambda q: q.group(1) or q.group(2) or "", raw), raw))
-            target = False
-        elif not m.group("sp"):
-            if target:                  # a redirection without a target: <<, >|, <(
-                return None
-            if m.group("redir"):
-                target = not m.group("fd")
-            else:
-                out.append(words); words = []
-    return None if target else [c for c in out + [words] if c]
-
-def expands(raw):
-    return bool(re.search(r"[$`\\]", re.sub("(" + dq + ")|" + sq, lambda q: q.group(1) or "", raw)))
 
 def merge_args(words):
     """(repo or None, number, --auto, explicit) of [GH_REPO=x/y] gh pr merge <literal arguments>, or
@@ -159,15 +123,8 @@ found = []      # (repo, number, --auto) to look up, or a string: a merge that i
 plain = commands(cmd)
 if plain is None:
     # Not plain: never looked up. Silent only when the words are in a heredoc body, a string or a
-    # comment, and nothing on the line could run those.
-    text = re.sub(r"<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n(.*?\n)??[ \t]*\2(?=\s|\)|$)",
-                  lambda h: h.group(0) if not h.group(1) and re.search(r"\$\(|`", h.group(4) or "") else h.group(3),
-                  cmd, flags=re.S)
-    if shells.search(text):
-        text = cmd
-    elif not re.search(r"\$\(|`", text):
-        text = re.sub(r"""\\.|"(?:\\.|[^"\\])*"|'[^']*'|(?<![^\s;&|(])\#[^\n]*""", " ", text, flags=re.S)
-    text = text.replace("\\\n", " ")     # line continuations, after the comments went
+    # comment, and nothing on the line could run those (lib.sh, loose_text).
+    text = loose_text(cmd)
     if may_merge.search(text):
         found.append("")
 else:
@@ -219,7 +176,7 @@ for f in found:
     else:
         print("OPEN", ref, data.get("state", "?"))
 PY
-result="$(python3 -I -c "$reader" "${COORDINATOR_GH:-gh}" "$cwd" "$cmd" "${COORDINATOR_GH_DEADLINE:-20}")" \
+result="$(python3 -I -c "$SHELL_PARSE_PY$reader" "${COORDINATOR_GH:-gh}" "$cwd" "$cmd" "${COORDINATOR_GH_DEADLINE:-20}")" \
   || result="SKIP"   # a crash of the reader reminds instead of going silent
 
 recorded=(); notes=""

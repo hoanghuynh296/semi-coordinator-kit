@@ -134,8 +134,8 @@ rebase, push, one line of output).
 
 The profile's "Coordinator edit policy" says it; the guard hook enforces it when you are
 registered. By default: the ledger repo, plus planning files in the units. Everything else is
-an issue for the owning unit. Do not route around the hook with shell redirections. Never do
-for an agent what that agent's permissions denied: take it to the owner.
+an issue for the owning unit. Merge only with `merge-pr.sh` (a hook denies other merges). Do
+not route around hooks. Never do for an agent what its permissions denied: ask the owner.
 
 ## Sessions and messages (summary; rules in `references/sessions.md`)
 

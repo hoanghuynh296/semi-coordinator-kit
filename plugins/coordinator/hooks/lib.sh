@@ -183,6 +183,62 @@ next_exempt() {
   [[ -n "${COORDINATOR_GH_LOGIN:-}" && -n "$2" && "$2" == "$COORDINATOR_GH_LOGIN" ]]
 }
 
+# SHELL_PARSE_PY: the Python shell reader shared by merge-reminder.sh and merge-guard.sh (#152).
+# A hook runs it as python3 -I -c "$SHELL_PARSE_PY$own_code". It defines:
+#   commands(text)  the simple commands of a plain list (words, quotes, $X, $(...), redirections,
+#                   joined by ; | && || newline), each as [(value, as written)]; None otherwise
+#   expands(raw)    the word as written has $, ` or \ outside single quotes
+#   loose_text(cmd) for a command commands() cannot read: the text without heredoc bodies, quoted
+#                   strings and comments, unless a shell, $(...) or backticks could run them
+#   may_merge, shells, sub, sq, dq, opts  the regexes behind them
+# Read into a variable, not a heredoc inside "$(...)": macOS bash 3.2 scans such a body for quotes.
+IFS= read -r -d '' SHELL_PARSE_PY <<'PY' || true
+import os, re
+sq, var = r"'[^']*'", r"\$(?:\w+|\{\w+\}|[?#])"
+sub = r"""\$\((?:'[^']*'|"[^"$`\\]*"|[^()'"`\\\#<])*\)"""        # $(...), nothing nested but plain quotes
+dq = r'"(?:[^"$`\\]|\\[\s\S]|' + var + "|" + sub + ')*"'
+atom = "|".join([sq, dq, sub, var, r"\\[^\n]", r"[\w./:@%+,=~-]"])
+token = re.compile(r"(?P<sp>[ \t]+|\\\n|#[^\n]*)|(?P<redir>[0-9]*(?:>>?|<)(?:&(?P<fd>[0-9]+))?|&>>?)|(?P<sep>&&|\|\||[;|\n])"
+                   r"|(?P<word>(?:" + atom + r")(?:" + atom + r"|#|\\\n)*)")
+opts = r"(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+"
+may_merge = re.compile(r"\bgh" + opts + "pr" + opts + r"merge\b")
+shells = re.compile(r"(?<![\w.-])(sh|bash|zsh|dash|ksh|eval|xargs|ssh|source|trap|alias)(?![\w.-])")
+
+def commands(text):
+    out, words, i, target = [], [], 0, False
+    while i < len(text):
+        m = token.match(text, i)
+        if not m:
+            return None
+        i = m.end()
+        if m.group("word"):
+            if not target:              # a redirection's target is no argument
+                raw = re.sub("(" + dq + "|" + sq + r")|\\\n", lambda q: q.group(1) or "", m.group())
+                words.append((re.sub(r"""'([^']*)'|"([^"]*)\"""", lambda q: q.group(1) or q.group(2) or "", raw), raw))
+            target = False
+        elif not m.group("sp"):
+            if target:                  # a redirection without a target: <<, >|, <(
+                return None
+            if m.group("redir"):
+                target = not m.group("fd")
+            else:
+                out.append(words); words = []
+    return None if target else [c for c in out + [words] if c]
+
+def expands(raw):
+    return bool(re.search(r"[$`\\]", re.sub("(" + dq + ")|" + sq, lambda q: q.group(1) or "", raw)))
+
+def loose_text(cmd):
+    text = re.sub(r"<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n(.*?\n)??[ \t]*\2(?=\s|\)|$)",
+                  lambda h: h.group(0) if not h.group(1) and re.search(r"\$\(|`", h.group(4) or "") else h.group(3),
+                  cmd, flags=re.S)
+    if shells.search(text):
+        text = cmd
+    elif not re.search(r"\$\(|`", text):
+        text = re.sub(r"""\\.|"(?:\\.|[^"\\])*"|'[^']*'|(?<![^\s;&|(])\#[^\n]*""", " ", text, flags=re.S)
+    return text.replace("\\\n", " ")     # line continuations, after the comments went
+PY
+
 # Kit version (#54). No network; every helper prints nothing on any error (fail open).
 # kit_root: the plugin root this hook runs from (Claude Code: $CLAUDE_PLUGIN_ROOT, the cache
 # folder of the version the session loaded; else the folder above hooks/).
