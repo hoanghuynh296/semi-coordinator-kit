@@ -51,7 +51,7 @@ python3 -I <plugin>/scripts/process-report.py report ~/.claude/projects/<slug of
   issue numbers, short session ids and models only.
 - **Cost** is the list-price equivalent in USD (the script's `PRICES`), for comparing. A model
   without a price is listed under `unpriced_calls` at cost 0; add it and run again.
-  `token-report.py` keeps its own fixed weights, so do not mix the two figures.
+  `token-report.py` prices from the same table, 1-hour cache writes at 2x input.
 - **Issue**: the session title when the call was made, so a same-session Next is split. No issue,
   several, or a title that disagrees with the branch's PR goes to "not attributable", with the
   reason. A coordinator's own cost is always there. A subagent follows the session that launched it;

@@ -47,7 +47,7 @@ if reg="$(registration_file "$sid")"; then
 Ledger: ${ledger}"
   if [[ -f "$ledger/coordination/README.md" ]]; then
     out+="
-Read ${ledger}/coordination/README.md and follow its read order (COORDINATION.md, PROFILE.md, ROADMAP.md, your handover note) before acting."
+Start-up read, fixed, before acting: ${ledger}/COORDINATION.md, ${ledger}/coordination/handover/coordinator.md (if present), ${ledger}/coordination/PROFILE.md. Nothing more at start: ROADMAP.md, DECISIONS.md, README.md and the procedures only when a step needs them."
   else
     out+="
 Read ${ledger}/COORDINATION.md before acting. The ledger is not in the standard layout: follow the coordinator skill's adopt procedure."
@@ -91,7 +91,7 @@ if [[ ${#ledgers[@]} -ge 1 ]]; then
 Ask the owner which project they mean if it is not clear from what they say."
   fi
   out+="
-This session is not registered as its coordinator yet. If the owner talks about the project's work (status, new work, agents, a PR, a release), load the coordinator skill, register this session (session id ${sid}) with its coordinator-register procedure, and follow the read order in coordination/README.md. The owner does not need to type any command."
+This session is not registered as its coordinator yet. If the owner talks about the project's work (status, new work, agents, a PR, a release), load the coordinator skill, register this session (session id ${sid}) with its coordinator-register procedure, and do its fixed start-up read (COORDINATION.md, coordination/handover/coordinator.md, coordination/PROFILE.md). The owner does not need to type any command."
   finish "$out"
 fi
 

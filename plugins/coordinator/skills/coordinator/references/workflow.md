@@ -138,7 +138,7 @@ After a release, clear the unit's verification debt items that the release cover
   they write done, left, commands to re-run and traps into the PR (or the issue if there is no
   PR yet), and the next session for that issue starts from it.
 - Coordinator: procedure `handover.md`, then a fresh session, started by the old coordinator
-  and detached or started by the owner from the sidebar, reads `coordination/README.md` and
+  and detached or started by the owner from the sidebar, does the fixed start-up read and
   registers: it takes the name "Coordinator: <project>" only after the old coordinator is
   renamed "Coordinator: <project> (old)" or archived, then sends every live agent one message
   with its name.

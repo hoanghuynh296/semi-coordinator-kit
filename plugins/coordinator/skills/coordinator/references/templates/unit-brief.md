@@ -80,7 +80,7 @@ unit.
     <project>"); no turn-end note reaches it, so a report you do not send is lost. If a new
     coordinator tells you its name, report to that one from then on. <Subagent fallback: your
     final answer is the report; send no message.> At most <6> lines: issue,
-    PR link, head SHA and CI state, what changed, evidence, risks. No ack-only messages, no progress updates.
+    PR link, head SHA and CI state, what changed, evidence, risks. No ack-only messages, no progress updates; a non-urgent note or question (nothing waits on it) goes into your next report, not a message of its own (each message costs the coordinator a full re-read).
     The FIRST line of a PR report starts with `PR ready:` (then the PR number and head SHA); the
     coordinator's hook starts its CI watch only on that, so use the phrase in no other message
     (a progress or blocked note never opens with it, and nothing else quotes it on its first line).

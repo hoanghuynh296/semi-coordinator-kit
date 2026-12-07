@@ -6,7 +6,10 @@
 #   below soft   no output, ever
 #   past soft    every owner turn gets one line: "Coordinator at <k>k / soft <s>k: rotate now
 #                (procedure handover.md, then a replacement)"; with background subagents still
-#                running it says to wait for them first
+#                running it says to wait for them first; when the last call is older than the
+#                prompt cache (5 min, 1 h when the session writes 1-hour cache) it adds that
+#                resuming rewrites the whole context, so rotate rather than resume (#154).
+#                A reminder only: nothing past soft blocks.
 #   past hard    the prompt line says to rotate in this turn, and the Stop hook blocks the end of
 #                an owner-started turn until coordination/handover/coordinator.md was committed
 #                in this session (on Remote Control the coordinator also makes the rotation the
@@ -82,8 +85,10 @@ k() { echo "$(( $1 / 1000 ))k"; }
 # started, which background subagents and ci-watch runs are still running. Antigravity
 # transcripts carry none of this: owner turn assumed, nothing running.
 scan="$(python3 -I - "$tr" <<'PY' 2>/dev/null
-import json, re, sys
+import json, re, sys, time
+from datetime import datetime
 launched, done, start, turn, owner = {}, set(), "", "", "1"
+last, ttl = "", 300
 notice = re.compile(r"^\s*<(task-notification|cross-session-message|side-sessions-event|ci-monitor-event|[a-z]+(?:-[a-z]+)*-(?:event|notification|message))\b")
 def text_of(c):
     if isinstance(c, str):
@@ -119,6 +124,11 @@ with open(sys.argv[1], encoding="utf-8", errors="replace") as fh:
             continue
         msg = rec.get("message") if isinstance(rec.get("message"), dict) else {}
         content = msg.get("content")
+        if rec.get("type") == "assistant" and isinstance(rec.get("timestamp"), str):
+            last = rec["timestamp"]
+            cc = (msg.get("usage") or {}).get("cache_creation") or {}
+            if isinstance(cc, dict) and cc.get("ephemeral_1h_input_tokens"):
+                ttl = 3600
         if rec.get("type") == "assistant" and isinstance(content, list):
             for b in content:
                 if not isinstance(b, dict) or b.get("type") != "tool_use":
@@ -155,6 +165,12 @@ with open(sys.argv[1], encoding="utf-8", errors="replace") as fh:
 print(f"owner={owner}")
 print(f"turn={re.sub(r'[^A-Za-z0-9_.:-]', '', turn)}")
 print(f"start={re.sub(r'[.][0-9]+', '', start)}")
+try:
+    idle = int(time.time() - datetime.fromisoformat(last.replace("Z", "+00:00")).timestamp())
+    if idle > ttl:
+        print(f"idle={idle // 60} {ttl // 60}")
+except (ValueError, TypeError):
+    pass
 for tid, (kind, who, what, task) in launched.items():
     if task and task not in done and tid not in done:
         what = re.sub(r"[\r\n\t]+", " ", what)[:60]
@@ -167,6 +183,7 @@ start="$(sed -n 's/^start=//p' <<<"$scan" | head -n 1)"
 [[ -n "$start" ]] || start="$(reg_value "$reg" registered)"   # transcripts without timestamps
 agents="$(sed -n 's/^agent=//p' <<<"$scan" | awk 'NF' | paste -sd ';' - | sed 's/;/; /g')"
 ciwatch="$(grep -c '^ciwatch=' <<<"$scan" || true)"
+read -r idle ttl _ <<<"$(sed -n 's/^idle=//p' <<<"$scan" | head -n 1)"
 
 if [[ "$mode" == prompt ]]; then
   text="$(json_get "$input" prompt)"; [[ -z "$text" ]] && text="$(json_get "$input" lastUserInput)"
@@ -177,6 +194,7 @@ if [[ "$mode" == prompt ]]; then
     msg="Coordinator at $(k "$ctx") / soft $(k "$soft"): rotate now (procedure handover.md, then a replacement)"
   fi
   [[ -n "$agents" ]] && msg+="; first wait for the background subagent(s) still running: $agents"
+  [[ "$level" == SOFT && "$idle" =~ ^[0-9]+$ ]] && msg+="; idle ${idle} min, past the ${ttl}-min prompt cache: this turn rewrites the whole context, so rotate rather than resume here (a reminder, not a block)"
   if (( ag )); then
     printf '{"injectSteps":[{"systemMessage":{"systemMessage":%s}}]}\n' "$(json_string "$msg")"
   else

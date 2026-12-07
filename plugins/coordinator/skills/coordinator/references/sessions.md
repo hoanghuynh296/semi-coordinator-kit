@@ -58,6 +58,10 @@ merge notice's form live in `procedures/review-merge.md` step 9 (coordinator) an
   merge without that message leaves it idle for good.
 - One batched message per agent per round: findings or answers, or the merge notice with the
   next step, sent once.
+- Agents batch too: every message wakes the coordinator, and each wake re-reads its whole
+  context. Only `PR ready:`, `Draft ready:`, "blocked" and a handover go at once; a non-urgent
+  note or question (nothing waits on it) rides in the next of those. The app delivers a message
+  at once and cannot hold or merge them, so the sender batches.
 - Every agent report ends with `Context: <k tokens>`. Reports within the profile's length. Your
   own status to the owner: short, decisions first.
 - Agents report by message to the coordinator session by name ("Coordinator: <project>"), for
@@ -147,7 +151,8 @@ opened or steered by the owner and end with the coordinator's session.
   the next owner desktop turn (handover, then a replacement); past **hard**, rotate in this
   turn. The rotation guard hook measures the coordinator's own context on every owner turn (no
   tool call): past soft each owner turn gets one line `Coordinator at <k>k / soft <s>k: rotate
-  now (...)`; past hard the Stop hook blocks the end of an owner-started turn until
+  now (...)`, plus "rotate rather than resume" when it sat idle past the prompt cache (a
+  reminder, never a block); past hard the Stop hook blocks the end of an owner-started turn until
   `coordination/handover/coordinator.md` is committed in this session (a merge in flight is let
   through once). Never rotate while a background subagent still runs: wait for its report, or
   write it into the handover as "running: <agent>, <task>". On Remote Control (no session can

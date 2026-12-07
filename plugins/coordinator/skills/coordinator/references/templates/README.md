@@ -2,14 +2,15 @@
 
 Everything a coordinator session needs to continue, on this machine or another one.
 
-## Read in this order
+## Start-up read (fixed, short)
 
 1. `../COORDINATION.md`: live state.
-2. `PROFILE.md`: how this project runs (units, flow, gates, owner rules).
-3. `ROADMAP.md`: what comes next, per unit; verification debt.
-4. `handover/coordinator.md`: what the last coordinator session had in flight (if present).
-5. `DECISIONS.md`: when you need to know why.
-6. `memory/*.md`: the owner's preferences; copy into this machine's Claude memory folder.
+2. `handover/coordinator.md`: what the last coordinator session had in flight (if present).
+3. `PROFILE.md`: how this project runs (units, flow, gates, owner rules).
+
+Nothing more at start; every extra file is re-read on every later call. Only when a step needs
+it: `ROADMAP.md` (next work, verification debt), `DECISIONS.md` (why), `memory/*.md` (on a new
+machine: copy into its Claude memory folder).
 
 Then register this session as the coordinator (the `coordinator` skill, procedure
 `coordinator-register.md`). The owner only needs to say what they want in plain language.

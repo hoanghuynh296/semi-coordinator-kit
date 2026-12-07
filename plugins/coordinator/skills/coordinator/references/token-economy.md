@@ -35,7 +35,9 @@ first measured project (one release, 13 builders, 13 reviews, one coordinator):
    turns the next call into a full rewrite. Agents never wait for CI (unit brief rule 4); the
    coordinator watches it in the background. A session stopped for hours (a usage limit) is
    resumed only if its context is small (under half its soft threshold); otherwise a fresh
-   agent gets the PR link and a short brief.
+   agent gets the PR link and a short brief. A coordinator past soft whose last call is older
+   than the cache: the rotation guard's line adds "rotate rather than resume" (a reminder, never
+   a block); the fixed start-up read of its replacement is cheaper than that rewrite.
 5. **Brief what is already known.** The brief has a "Known" section: flaky tests and how to
    treat them, tool limits (for example, `gh` cannot upload images: put numbers and local
    paths in the PR instead), ports, accounts, the local test commands. An agent should never
