@@ -3,7 +3,8 @@
 # checks (no merge); merges with the right flags; closes linked issues off the default branch;
 # records the pending Next so the Stop guard holds (Claude Code and Antigravity payloads);
 # exempt heads; per-issue archive line and worktree removal; at most 6 lines; refuses a base the
-# profile's "Owner approves merges into:" names unless --owner-approved.
+# profile's "Owner approves merges into:" names unless --owner-approved; refuses without a
+# Reviewer pass for the exact head (#149), with the release/* and backmerge/* rules.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 plugin="$root/plugins/coordinator"
@@ -33,7 +34,8 @@ case "$1 $2" in
               touch "$F/merged" ;;
   "issue close") echo "$*" >>"$F/close.log" ;;
   "repo view") cat "$F/default" ;;
-  "pr list") echo "[]" ;;
+  "pr list") echo "$*" >>"$F/list.log"; if [[ -f "$F/list" ]]; then out "$F/list"; else echo "[]"; fi ;;
+  "api graphql") if [[ -f "$F/tags" ]]; then out "$F/tags"; else echo '{"data":{"repository":{"refs":{"nodes":[]}}}}'; fi ;;
 esac
 GH
 chmod +x "$tmp/gh"
@@ -43,10 +45,16 @@ SID=coord-sess-1
 mkdir -p "$COORDINATOR_HOME/sessions"; printf 'ledger=%s\nproject=%s\n' "$tmp/ledger" "$tmp" >"$COORDINATOR_HOME/sessions/$SID"
 SHA=abcdef1234567890abcdef1234567890abcdef12
 
-# case_ [head ref] [base] [state] [author]
+# verdict <owner/repo> <n> <sha> [first line]: the record the reviewer-verdict hook writes
+V="$COORDINATOR_HOME/verdicts"
+verdict() {
+  local r; r="$(printf '%s' "$1" | tr 'A-Z/' 'a-z_')"; r="${r/_/__}"; mkdir -p "$V"
+  printf '%s\nPR: %s#%s\nHead: %s\n' "${4:-Verdict: APPROVE}" "$1" "$2" "$3" >"$V/${r}__$2__$3"
+}
+# case_ [head ref] [base] [state] [author] [repo]: every case starts with a pass for o/r#7 at $SHA
 case_() {
   rm -rf "$tmp/f"; mkdir -p "$tmp/f"; export FAKE="$tmp/f"
-  rm -rf "$COORDINATOR_HOME/state"
+  rm -rf "$COORDINATOR_HOME/state" "$V"; verdict "${5:-o/r}" 7 "$SHA"
   printf '{"state":"%s","url":"https://github.com/%s/pull/7","headRefOid":"%s","headRefName":"%s","baseRefName":"%s","author":{"login":"%s"},"closingIssuesReferences":[{"number":12,"repository":{"name":"r","owner":{"login":"o"}}}]}' \
     "${3:-OPEN}" "${5:-o/r}" "$SHA" "${1:-feat/12-x}" "${2:-develop}" "${4:-agent-bot}" >"$FAKE/view"
   echo '[{"name":"tests","bucket":"pass"},{"name":"lint","bucket":"skipping"}]' >"$FAKE/checks"
@@ -141,13 +149,90 @@ expect "failed merge exits 3" 3 "merge failed: o/r#7 is OPEN: GraphQL: Head bran
 [[ -z "$(bash "$plugin/scripts/next-clear.sh" $SID --list)" ]] && ok "failed merge records nothing" || bad "failed merge records nothing"
 
 # Exempt heads and login
+mkdir -p "$tmp/rel/coordination"; echo "- Integration branch: \`develop\`. Release branch: main." >"$tmp/rel/coordination/PROFILE.md"
+SHA2=2222222222222222222222222222222222222222
 for h in release/v1.2.0 backmerge/main coordinator/ledger; do
-  case_ "$h"; run o/r 7 abcdef1 --session $SID
+  case_ "$h"; echo '[{"number":5,"headRefOid":"'$SHA2'","headRefName":"feat/5-y"}]' >"$FAKE/list"; verdict o/r 5 $SHA2
+  run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
   if [[ $rc -eq 0 && "$out" == *"no Next message: exempt head $h"* && -z "$(bash "$plugin/scripts/next-clear.sh" $SID --list)" ]]; then
     ok "exempt head $h: no pending Next"; else bad "exempt head $h" "$out"; fi
 done
 case_ feat/x develop OPEN owner-me; COORDINATOR_GH_LOGIN=owner-me run o/r 7 abcdef1 --session $SID
 expect "PR by COORDINATOR_GH_LOGIN is exempt" 0 "no Next message"
+
+# Reviewer verdict (#149): a pass recorded for this exact head, else no merge
+case_; rm -rf "$V"; run o/r 7 abcdef1 --session $SID
+expect "no record is refused" 1 "refused: no Reviewer pass recorded for o/r#7 at abcdef1"; nomerge "no record"
+[[ "$(lines)" == 1 ]] && ok "the verdict refusal is one line" || bad "the verdict refusal is one line" "$out"
+case_; verdict o/r 7 "$SHA" "Verdict: CHANGES REQUIRED"; run o/r 7 abcdef1 --session $SID
+expect "a failing record is refused" 1 "no Reviewer pass recorded"; nomerge "failing record"
+case_; rm -rf "$V"; verdict o/r 7 1111111111111111111111111111111111111111; run o/r 7 abcdef1 --session $SID
+expect "a record for an old head is refused" 1 "no Reviewer pass recorded for o/r#7 at abcdef1"; nomerge "old head"
+case_; printf 'Verdict: APPROVE\nHead: 1111111111111111111111111111111111111111\n' >"$V/o__r__7__$SHA"; run o/r 7 abcdef1 --session $SID
+expect "a record whose Head line is another sha is refused" 1 "no Reviewer pass"; nomerge "Head line mismatch"
+case_; verdict o/r 8 "$SHA"; rm -f "$V/o__r__7__$SHA"; run o/r 7 abcdef1 --session $SID
+expect "a pass for another PR number does not count" 1 "no Reviewer pass"; nomerge "other PR"
+if [[ "$(id -u)" != 0 ]]; then
+  case_; chmod 000 "$V/o__r__7__$SHA"; run o/r 7 abcdef1 --session $SID; chmod 600 "$V/o__r__7__$SHA"
+  expect "an unreadable record is refused" 1 "refused: cannot read the Reviewer record for o/r#7"; nomerge "unreadable"
+fi
+case_; rm -rf "$V"; mkdir -p "$tmp/ledger/coordination"; echo "- Owner approves merges into: develop." >"$tmp/ledger/coordination/PROFILE.md"
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/ledger" --owner-approved
+expect "--owner-approved does not replace a verdict" 1 "no Reviewer pass recorded"; nomerge "owner-approved without verdict"
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/ledger"
+expect "the owner refusal still comes first" 1 "need the owner's approval"
+case_; rm -rf "$V"; echo '[{"name":"tests","bucket":"fail"}]' >"$FAKE/checks"; run o/r 7 abcdef1 --session $SID
+expect "existing refusals are still reported without a record" 1 "refused: CI red"
+case_ coordinator/ledger; rm -rf "$V"; run o/r 7 abcdef1 --session $SID
+expect "coordinator/* needs a verdict" 1 "no Reviewer pass recorded"; nomerge "coordinator head"
+case_ backmerge/v1.2.0; rm -rf "$V"; run o/r 7 abcdef1 --session $SID
+expect "backmerge/* needs no verdict" 0 "no Next message: exempt head backmerge/v1.2.0"
+
+# release/*: every PR merged into the integration branch since the last tag has a pass
+SHA3=3333333333333333333333333333333333333333
+rel() { # [tags json]: a release PR, PRs 5 (reviewed), 6 (backmerge) merged into develop
+  case_ release/v1.3.0 main; rm -rf "$V"; verdict o/r 5 $SHA2
+  echo '[{"number":5,"headRefOid":"'$SHA2'","headRefName":"feat/5-y"},{"number":6,"headRefOid":"'$SHA3'","headRefName":"backmerge/v1.2.0"}]' >"$FAKE/list"
+  [[ -n "${1:-}" ]] && printf '%s' "$1" >"$FAKE/tags"; return 0
+}
+TAGS='{"data":{"repository":{"refs":{"nodes":[{"name":"v1.2.0","target":{"committedDate":"2026-11-01T10:00:00Z"}}]}}}}'
+rel "$TAGS"; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: every PR since the tag reviewed merges" 0 "merged into main"
+grep -q -- '--base develop --state merged --limit 300 --json number,headRefOid,headRefName --search merged:>=2026-11-01T10:00:00Z' "$FAKE/list.log" \
+  && ok "release: lists the PRs merged into the integration branch since the tag" || bad "release list args" "$(cat "$FAKE/list.log")"
+rel '{"data":{"repository":{"refs":{"nodes":[{"name":"v1.2.0","target":{"target":{"committedDate":"2026-11-02T10:00:00Z"}}}]}}}}'
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: an annotated tag's commit date" 0 "merged into main"
+grep -q -- 'merged:>=2026-11-02T10:00:00Z' "$FAKE/list.log" && ok "release: annotated tag date used" || bad "annotated tag date" "$(cat "$FAKE/list.log")"
+rel "$TAGS"; echo '[{"number":5,"headRefOid":"'$SHA2'","headRefName":"feat/5-y"},{"number":9,"headRefOid":"'$SHA3'","headRefName":"feat/9-z"}]' >"$FAKE/list"
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release with one unreviewed PR is refused" 1 "refused: PRs merged into develop since v1.2.0 without a readable Reviewer pass: #9"; nomerge "release unreviewed"
+rel "$TAGS"; echo '[{"number":5,"headRefOid":"'$SHA3'","headRefName":"feat/5-y"}]' >"$FAKE/list"
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: a pass for another head of the PR does not count" 1 "without a readable Reviewer pass: #5"; nomerge "release old head"
+rel; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release with no tag yet checks every PR merged into the branch" 0 "merged into main"
+[[ "$(cat "$FAKE/list.log")" != *--search* ]] && ok "release with no tag: no date filter" || bad "no tag: no date filter" "$(cat "$FAKE/list.log")"
+rel; echo '[{"number":9,"headRefOid":"'$SHA3'","headRefName":"feat/9-z"}]' >"$FAKE/list"; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release with no tag and an unreviewed PR is refused" 1 "into develop (no tag yet) without a readable Reviewer pass: #9"; nomerge "no tag unreviewed"
+rel "$TAGS"; echo "ERR HTTP 502" >"$FAKE/list"; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: an unreadable PR list is refused" 1 "refused: cannot read the PRs merged into develop: HTTP 502"; nomerge "list error"
+rel "ERR GraphQL: rate limited"; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: an unreadable tag is refused" 1 "refused: cannot read the last tag of o/r: GraphQL: rate limited"; nomerge "tag error"
+rel "$TAGS"; python3 -I -c 'import json; print(json.dumps([{"number": i, "headRefOid": "2"*40, "headRefName": "f"} for i in range(300)]))' >"$FAKE/list"
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: a list cut off by the limit is refused" 1 "the list is cut off"; nomerge "cut off"
+rel "$TAGS"; echo '[]' >"$FAKE/list"; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: an empty list is refused" 1 "no PR merged into develop since v1.2.0"; nomerge "empty list"
+rel "$TAGS"; run o/r 7 abcdef1 --session $SID
+expect "release without the profile is refused" 1 "needs --ledger with the profile's Integration branch"; nomerge "release no profile"
+mkdir -p "$tmp/rel2/coordination"; echo "- Integration branch: \`<develop>\`." >"$tmp/rel2/coordination/PROFILE.md"
+rel "$TAGS"; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel2"
+expect "release with a placeholder Integration branch is refused" 1 "needs --ledger with the profile's Integration branch"
+mkdir -p "$tmp/rel3/coordination"; echo "- **Integration branch:** main. Merge method: merge." >"$tmp/rel3/coordination/PROFILE.md"
+rel "$TAGS"; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel3"
+expect "tag-only repo: the base is the integration branch" 0 "merged into main"
+grep -q -- '--base main ' "$FAKE/list.log" && ok "tag-only repo lists the PRs merged into the base" || bad "tag-only base" "$(cat "$FAKE/list.log")"
 
 # Session: missing or unregistered → warning, merge still reported
 case_; run o/r 7 abcdef1
