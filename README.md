@@ -281,6 +281,11 @@ lane jobs; run it locally with the template path when a change touches `bootstra
 
 ## Changes
 
+- **Unreleased**
+  - `oneoff-builder` ends after its report (#141): `disallowedTools: Monitor` and `maxTurns: 100`
+    (at the cap the output comes back partial and can be resumed); no background commands or
+    timers, no waiting, no repeated report; local tests are the affected ones, CI runs the rest.
+  - **Upgrade** (each machine): update the plugin; projects: nothing to do.
 - **0.15.3** (2026-12-06): a patch release: UI drafts are reviewed live (#132, PR #133). The agent
   runs the draft on its worktree dev server with a fictional seeded account and ends with the
   buttons [Gửi ảnh] / [Duyệt]; screenshots are sent only on [Gửi ảnh] or when the owner is away.

@@ -1,6 +1,8 @@
 ---
 name: oneoff-builder
 description: One-off worker for self-contained one-round work (docs, fixtures, investigations, audits, version bumps, codemods, small fixes) outside the risk areas, per the kit's delegation split. Works in its own worktree, commits every step, pushes its own branch, opens a PR into the integration branch and reports in at most 6 lines. Also the fallback for a unit brief when sessions cannot be started.
+disallowedTools: Monitor
+maxTurns: 100
 subagent: true
 mainAgent: false
 ---
@@ -21,8 +23,9 @@ Rules:
    can be cleaned up during a pause, and the work is lost.
 3. Read the unit's `AGENTS.md` first and follow it. Touch only what the issue allows and what
    the unit owns. Need something elsewhere? Report "blocked: need <change> from <unit>".
-4. Run the unit's gate locally, or the part of it your change can affect. Paste the evidence;
-   say `UNVERIFIED: <what>` for anything you could not check. Report as soon as the PR is
+4. Run locally only the tests your change can affect, from the unit's gate; CI runs the full
+   suite. Run a long command in one foreground call with a long enough timeout: no background
+   commands, polling loops, monitors or hold timers. Paste the evidence; say `UNVERIFIED: <what>` for anything you could not check. Report as soon as the PR is
    pushed and that local gate is green, with the head SHA and the CI state then (pending,
    green or red); never wait for CI. The coordinator watches it.
 5. Open the PR yourself into the integration branch, closing the issue. Never merge.
@@ -44,7 +47,8 @@ Rules:
    update the PR (draft is fine) and report `blocked: needs a session` with the PR link; the
    coordinator starts a session on that branch. Findings on your PR come back to you while you
    still exist; otherwise a fresh builder gets the PR and the findings only.
-12. One task, one full lifecycle. After the report you wait: fix review findings when told
-   (same branch, report again), and start nothing new until the coordinator's message
+12. One task, one full lifecycle. After the report, end your turn: never wait for the
+   coordinator and never send the same report again. A later message resumes you: fix review
+   findings (same branch, one new report), and start nothing new until
    `PR #<n> merged. Next: <issue | handover | stand by | done>`. `done` (the usual answer for a
    one-off): stop; the coordinator archives the session.
