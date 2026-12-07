@@ -65,7 +65,7 @@ PY
 # The context thresholds have one set of defaults (soft 250k, hard 400k) wherever they are
 # stated (each file that states them names both), and the per-issue handover rule reads the same in every place that gives it.
 for f in scripts/check-context.sh skills/coordinator/SKILL.md skills/coordinator/references/profile.md \
-         skills/coordinator/references/workflow.md skills/coordinator/references/templates/PROFILE.md \
+         skills/coordinator/references/workflow.md \
          skills/coordinator/references/templates/unit-brief.md agents/oneoff-builder.md; do
   if grep -q '250k' "$plugin/$f" && grep -q '400k' "$plugin/$f"; then ok "$f states the 250k/400k defaults"
   else bad "$f does not state both defaults 250k and 400k"; fi
@@ -158,18 +158,18 @@ has references/pitfalls.md 'Nested chains on rotation' && has references/pitfall
 # and hooks enforce it.
 for f in references/templates/unit-brief.md references/templates/platform-brief.md \
          references/templates/qa-brief.md ../../agents/oneoff-builder.md \
-         SKILL.md references/profile.md references/templates/PROFILE.md \
+         SKILL.md references/profile.md \
          references/procedures/review-merge.md; do
   has "$f" 'PR #<n> merged. Next:' && ok "$f gives the merge notice \"PR #<n> merged. Next: ...\"" \
     || bad "$f does not give the merge notice format"
 done
 for f in references/templates/unit-brief.md ../../agents/oneoff-builder.md references/workflow.md \
-         SKILL.md references/profile.md references/templates/PROFILE.md; do
+         SKILL.md references/profile.md; do
   has "$f" 'Context: <k tokens>' && ok "$f: reports end with Context: <k tokens>" \
     || bad "$f does not end reports with \"Context: <k tokens>\""
 done
 for f in references/templates/unit-brief.md references/workflow.md SKILL.md references/roles.md \
-         references/profile.md references/templates/PROFILE.md ../../agents/oneoff-builder.md; do
+         references/profile.md ../../agents/oneoff-builder.md; do
   has "$f" 'one issue at a time\|One issue at a time\|ONE issue\|one full lifecycle\|One task, one full lifecycle' \
     && ok "$f: one issue at a time" || bad "$f does not say one issue at a time"
 done
@@ -250,19 +250,19 @@ has references/procedures/handover.md 'running: <agent>, <task>' && ok "handover
 # CI; the coordinator starts scripts/ci-watch.sh in the background on every "PR ready".
 for f in references/templates/unit-brief.md references/templates/platform-brief.md \
          references/templates/qa-brief.md ../../agents/oneoff-builder.md references/workflow.md \
-         SKILL.md references/roles.md references/profile.md references/templates/PROFILE.md \
+         SKILL.md references/roles.md references/profile.md \
          references/procedures/review-merge.md ../../hooks/session-start.sh; do
   has "$f" 'never wait for CI\|never waiting for CI\|never waits for CI' \
     && ok "$f: agents never wait for CI" || bad "$f does not say agents never wait for CI"
   has "$f" 'head SHA\|<head sha>' && ok "$f: the report or watch names the head SHA" \
     || bad "$f does not name the head SHA"
 done
-for f in references/templates/unit-brief.md references/templates/PROFILE.md references/workflow.md \
+for f in references/templates/unit-brief.md references/workflow.md \
          references/profile.md ../../hooks/session-start.sh SKILL.md; do
   has "$f" 'local gate' && ok "$f: reports on the local gate" || bad "$f does not speak of the local gate"
 done
 for f in SKILL.md references/workflow.md references/procedures/review-merge.md references/roles.md \
-         references/templates/PROFILE.md references/profile.md references/pitfalls.md; do
+         references/profile.md references/pitfalls.md; do
   has "$f" 'ci-watch.sh' && ok "$f names scripts/ci-watch.sh" || bad "$f does not name ci-watch.sh"
 done
 has references/procedures/review-merge.md 'run_in_background' \
@@ -311,14 +311,13 @@ for f in references/procedures/review-merge.md; do
   has "$f" '175k' && has "$f" 'cannot start a session' && has "$f" 'fewer than 3' && ok "$f states the 175k, no-start and fewer-than-3 conditions" || bad "$f lacks the 175k / no-start / 3-issue conditions"
 done
 # C-016 (#23): the same-session cap is a Budgets line, default 175k; no "50% of soft" rule is left.
-has references/profile.md 'Same-session cap: 175k' && has references/templates/PROFILE.md 'Same-session cap' \
+has references/profile.md 'Same-session cap: 175k' \
   && ok "same-session cap in profile Budgets" || bad "same-session cap missing from profile Budgets"
 for f in SKILL.md references/workflow.md references/profile.md references/pitfalls.md references/procedures/review-merge.md references/templates/PROFILE.md; do
   [ -f "$skill/$f" ] && ! grep -q '50% of \(the unit.s \)\?soft' "$skill/$f" && ok "$f has no 50%-of-soft rule" || bad "$f is missing or still has the 50%-of-soft rule"
 done
 # Coordinator 250k/450k (#142; C-015), C-017 defaults (#24): Reviewer size trigger, one ledger commit per turn.
-for pair in 'SKILL.md|coordinator 250k / 450k' 'references/profile.md|coordinator soft 250k, hard 450k' \
-            'references/templates/PROFILE.md|Coordinator: soft <250k>, hard <450k>'; do
+for pair in 'SKILL.md|coordinator 250k / 450k' 'references/profile.md|coordinator soft 250k, hard 450k'; do
   f="${pair%%|*}"
   has "$f" "${pair#*|}" && has "$f" '--role coordinator' && ok "$f gives the coordinator 250k / 450k" || bad "$f lacks the coordinator 250k / 450k"
 done
@@ -327,7 +326,7 @@ if grep -r '300k\|300000' "$plugin" | grep -v '/references/pitfalls.md:' >/dev/n
   bad "a 300k default is left (#142)"; else ok "no 300k default left (#142)"; fi
 ! grep -rq 'soft 400k, hard 700k' "$skill" && ok "no 400k / 700k coordinator default left" || bad "an old 700k coordinator default is left"
 # #149: the Reviewer on every PR and every new head; no size threshold is left.
-for f in references/procedures/review-merge.md references/profile.md references/templates/PROFILE.md \
+for f in references/procedures/review-merge.md references/profile.md \
          references/workflow.md references/token-economy.md; do
   has "$f" 'every PR and every new head' && ! has "$f" '400 changed lines' && ! has "$f" '25 hand-written files' \
     && ok "$f: Reviewer on every PR and every new head, no size trigger" || bad "$f keeps a Reviewer size trigger or lacks every PR and every new head"
@@ -365,10 +364,9 @@ for f in references/procedures/review-merge.md references/workflow.md; do
 done
 has references/workflow.md 'waits on <project>#N' && has references/workflow.md 'self-report' \
   && ok "workflow: cross-project items and measured context" || bad "workflow lacks cross-project / measured-context rules"
-for f in references/procedures/milestone-close.md references/workflow.md references/templates/PROFILE.md references/procedures/kickoff.md references/pitfalls.md; do
+for f in references/procedures/milestone-close.md references/workflow.md references/procedures/kickoff.md references/pitfalls.md; do
   has "$f" 'release/vX.Y.Z' && has "$f" 'back-merge' && ok "$f: release standard (release/vX.Y.Z, back-merge)" || bad "$f lacks the release standard"
 done
-has references/templates/PROFILE.md 'Tag-only repo' && ok "PROFILE template: tag-only note" || bad "PROFILE template lacks the tag-only note"
 has references/procedures/review-merge.md 'gh issue close' && ok "review-merge: coordinator closes the linked issue" || bad "review-merge lacks gh issue close"
 # One call per ledger commit (#50): the skill, state files and procedures that commit the
 # ledger name ledger-commit.sh; none still asks for a separate lint before the commit.
@@ -509,7 +507,7 @@ has references/templates/task-issue.md 'Run: <light | standard | strong>/<effort
 for f in references/procedures/ticket.md references/procedures/milestone-start.md references/procedures/review-merge.md references/token-economy.md; do
   has "$f" '"Model and effort"' && ok "$f points at Model and effort" || bad "$f does not point at Model and effort"
 done
-has references/templates/PROFILE.md 'Run limits: <none' && ! has references/templates/PROFILE.md '<model>' \
+has references/templates/PROFILE.md 'Run limits: none\.' && ! has references/templates/PROFILE.md '<model>' \
   && ok "PROFILE template: run limits, no model column" || bad "PROFILE template lacks run limits or still has a model cell"
 has references/profile.md 'stay valid as that project' \
   && ok "profile.md keeps older model cells valid as limits" || bad "profile.md drops older model limits"
@@ -616,6 +614,10 @@ for dp, _, fs in os.walk(p):
         t = open(os.path.join(dp, f), encoding="utf-8").read()
         for rx, hs in homes.items(): assert rel in hs or not re.search(rx, t), f"{rx} is copied into {rel}"
 PY
+# The profile holds choices only (#146): the template says kit defaults apply and copies none.
+has references/templates/PROFILE.md 'Kit defaults apply' \
+  && ! has references/templates/PROFILE.md '250k\|PR #<n> merged\|Context: <k tokens>\|ci-watch\|costs money\|every new head' \
+  && ok "PROFILE template: choices only, kit defaults apply" || bad "PROFILE template copies kit defaults or does not say they apply"
 # Owner merges (#58): the Flow line defaults to none; profile.md explains it; SKILL item 6 limits
 # owner merge asks to that line; audit flags the asks the profile does not back.
 has references/templates/PROFILE.md '- Owner approves merges into: none\. ' \
@@ -681,20 +683,17 @@ assert close < add < inst < uninst < remove, (close, add, inst, uninst, remove)
 assert "hook runs twice" in steps[close] and "plugin root" in steps[close], "why sessions are closed"
 assert ag > remove and "Start the sessions again" in steps[-1]
 PY
-# Lean tools rollout (#56): defaults per unit kind in profile.md and the template, a Tools column,
+# Lean tools rollout (#56): defaults per unit kind in profile.md, a Tools column in the template,
 # the audit flag, the agent's report, and one ordered upgrade list that names every needed step.
 tpl="$skill/references/templates/PROFILE.md"
 has references/profile.md '| API, docs, CLI | `none` |' && has references/profile.md '| web UI | `browser semi-design` |' \
   && has references/profile.md '| iOS app | `ios-simulator` |' && has references/profile.md 'deploys to Cloudflare (any kind) | .*`cloudflare`' \
   && ok "profile.md: default tool groups per unit kind" || bad "profile.md lacks the default tool groups"
-python3 -I - "$tpl" <<'PY' && ok "PROFILE template: Tools column and defaults" || bad "PROFILE template lacks the Tools column or the defaults"
+python3 -I - "$tpl" <<'PY' && ok "PROFILE template: Tools column" || bad "PROFILE template lacks the Tools column"
 import sys
 t = open(sys.argv[1], encoding="utf-8").read()
 rows = t[t.index("| Unit | Repo / path |"):].split("\n")[:3]
 assert len({r.count("|") for r in rows}) == 1 and "| Tools |" in rows[0]
-flat = " ".join(t.split())
-for d in ("`none` for an API, docs or CLI unit", "`browser semi-design` for web UI", "`ios-simulator` for iOS", "plus `cloudflare` for a unit that deploys"):
-    assert d in flat, d
 PY
 has references/procedures/audit.md 'cat-file -e' && has references/procedures/audit.md 'no lean tools' \
   && has references/procedures/audit.md 'semi-coordinator-kit#56' && has references/procedures/audit.md '"Upgrade to 0.14.0" step 6' \
