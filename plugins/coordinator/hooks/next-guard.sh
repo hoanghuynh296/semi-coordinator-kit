@@ -34,6 +34,10 @@ done <<<"$pending"
 prs="${prs%, }"
 
 if (( count >= max )); then
+  if (( count == max )); then  # the give-up is logged once per turn (#153)
+    give_up next-guard "$sid" "$(printf '%s' "$prs" | tr -d ' ')"
+    echo $((max + 1)) >"$d/stop-blocks" 2>/dev/null || true
+  fi
   msg="Coordinator: ${prs} merged without a Next message to the author; the agent is waiting and will stay idle. Stop allowed after ${max} blocks. Send it next turn, or clear it with scripts/next-clear.sh and a reason."
   if (( ag )); then
     printf '{"decision":"stop","reason":%s}\n' "$(json_string "$msg")"

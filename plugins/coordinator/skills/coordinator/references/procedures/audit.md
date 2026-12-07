@@ -104,5 +104,12 @@ working day, before every handover, and whenever the ledger feels wrong.
     and `ESCALATED` need nothing; the record clears once the worker works or reports. #10's
     report guard stays the Claude Code agent-side check.
 
-Commit the ledger (`ledger-commit.sh`). Report in at most 8 lines: what was wrong, what you fixed, what
+16. **Give-ups** (#153): `bash "<plugin>/scripts/give-ups.sh" <date>`, `<date>` the day of the
+    last audit (`git -C <ledger-dir> log -1 --grep='^audit' --format=%cs`; none: leave it out,
+    7 days). A give-up is a stop that next-guard, rotation-guard or report-guard let through at
+    its block cap: a rule that did not hold. Above 0 → report each line of
+    `~/.claude/coordinator/give-ups.log` since then (time, guard, session, key) and fix its cause
+    (the Next message, the rotation, the agent's report); the same guard again and again → step 10.
+
+Commit the ledger (`ledger-commit.sh`, the message starting `audit:`). Report in at most 8 lines: what was wrong, what you fixed, what
 needs the owner.

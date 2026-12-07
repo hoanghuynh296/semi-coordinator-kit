@@ -318,6 +318,16 @@ lane jobs; run it locally with the template path when a change touches `bootstra
     SubagentStop, so no record and `merge-pr.sh` refuses there (the owner merges in the GitHub
     UI); any session can write a record file with a shell command. Way back: revert; verdict files
     are left and are harmless.
+  - No edit tool switches a coordinator's guards off (#153). The edit guard denies first, on real
+    paths compared in lower case: `~/.claude/coordinator/**` (all sessions, the give-up log
+    included), `${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/installed_plugins.json`,
+    `plugins/cache/**/coordinator/**`, `plugins/marketplaces/**` and the Antigravity plugin link
+    `~/.gemini/config/plugins/coordinator`; the rest of `~/.claude` stays writable. next-guard,
+    rotation-guard and report-guard append one line to `~/.claude/coordinator/give-ups.log` when
+    they let a stop through at their cap (once per turn); `scripts/give-ups.sh [YYYY-MM-DD]`
+    counts them and `audit.md` step 16 reports them. Known gaps: shell writes,
+    `register.sh --no-guard` / `--unregister`, `settings.json` (`disableAllHooks`,
+    `enabledPlugins`). Way back: revert; the log file is left and is harmless.
   - **Upgrade** (each machine): update the plugin, then rotate running coordinator sessions (they
     keep the old hooks until they restart); projects: nothing to do. #149: PRs open before the
     upgrade, and PRs merged before it, have no record, and records stay on the machine that ran

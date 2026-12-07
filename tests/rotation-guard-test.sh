@@ -61,9 +61,13 @@ has  "hard: names the handover file"       'coordination/handover/coordinator.md
 has  "hard: Remote Control also adds the owner-queue item" 'also make the first Owner queue item of COORDINATION.md' "$out"
 has  "hard: 2nd block in the turn"         '"decision":"block"' "$(stop c-hard true)"
 has  "hard: 3rd block in the turn"         '"decision":"block"' "$(stop c-hard true)"
+rm -f "$COORDINATOR_HOME/give-ups.log"
 out="$(stop c-hard true)"
 has  "hard: after 3 blocks, let through"   '"systemMessage"' "$out"
 lacks "hard: ... and not blocked"          '"decision":"block"' "$out"
+[[ "$(stop c-hard true)" == "$out" ]] && ok "hard: 5th stop let through, same text" || bad "hard: 5th stop differs"
+gl="$(cat "$COORDINATOR_HOME/give-ups.log" 2>/dev/null)"
+[[ "$gl" =~ ^[0-9T:-]+Z\ rotation-guard\ c-hard\ 460k$ ]] && ok "hard: one give-up line (#153)" || bad "hard: give-up log" "$gl"
 has  "hard: next turn blocks again"        '"decision":"block"' "$(stop c-hard false)"
 
 echo "--- PROFILE Budgets"

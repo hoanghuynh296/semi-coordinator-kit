@@ -127,6 +127,17 @@ turn_blocks() {
 # valid_key <owner/repo#N>
 valid_key() { [[ "$1" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$ ]]; }
 
+# give_up <guard> <session> <key>: a Stop guard that lets a stop through at its block cap appends
+# "<UTC time> <guard> <session> <key>" to $COORD_HOME/give-ups.log (#153), outside the per-session
+# state, so it survives unregister and rotation; scripts/give-ups.sh counts them. Spaces and
+# newlines in the fields become "_". Never fails and prints nothing: a log error changes no output.
+give_up() {
+  local g s k
+  g="$(printf '%s' "$1" | tr -s ' \t\r\n' '_')"; s="$(printf '%s' "$2" | tr -s ' \t\r\n' '_')"
+  k="$(printf '%s' "$3" | tr -s ' \t\r\n' '_')"
+  { mkdir -p "$COORD_HOME" && printf '%s %s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${g:--}" "${s:--}" "${k:--}" >>"$COORD_HOME/give-ups.log"; } 2>/dev/null || true
+}
+
 # pending_add <sid> <owner/repo#N>: record (or refresh) a merged PR waiting for its Next message
 pending_add() {
   valid_key "$2" || return 1
