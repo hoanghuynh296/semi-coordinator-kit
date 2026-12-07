@@ -285,6 +285,15 @@ lane jobs; run it locally with the template path when a change touches `bootstra
 ## Changes
 
 - **Unreleased**
+  - Cheaper coordinator turns (#154). A registered coordinator's start-up read is fixed and short:
+    `COORDINATION.md`, its handover note, `PROFILE.md` (the SessionStart hook says so; `ROADMAP.md`,
+    `DECISIONS.md`, `README.md` only when a step needs them). Past soft, the rotation guard's line
+    adds "rotate rather than resume" when the last call is older than the prompt cache (5 min, or
+    1 h when the session writes 1-hour cache); a reminder, never a block. Agents put non-urgent
+    notes into their next report instead of a message of their own. `token-report.py` prices from
+    `process-report.py`'s one table (1-hour cache writes at 2x input) and reports `cost` and
+    `cw_1h` instead of the old `units` weights. **Upgrade:** none; existing ledgers' README read
+    order is overridden by the hook.
   - `oneoff-builder` ends after its report (#141): `disallowedTools: Monitor` and `maxTurns: 200`
     (a partial report, or one without PR link and SHA, means resume the builder, no review or
     merge); no background commands or timers (a draft's dev server excepted), no waiting, no repeated report; local tests are the affected ones, CI runs the rest.
