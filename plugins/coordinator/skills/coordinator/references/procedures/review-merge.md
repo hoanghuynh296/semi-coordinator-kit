@@ -123,7 +123,8 @@ Review and merge the named pull request. Read the unit's row and the
      Check `mcp__ccd_pr__get_status`, unbind (`mcp__ccd_pr__unbind_pr`) every merged PR bound to you,
      and ask the owner again to turn the setting off.
 7. **Ledger.** Update the unit's row in `COORDINATION.md` (in progress, "integration ahead
-   by"); remove the issue from `ROADMAP.md`. Do not add a line about the merged PR; `merge-pr.sh`
+   by"); keep the issue in its `ROADMAP.md` group, with `DONE ` first, until the group is
+   released (`milestone-close.md` step 7). Do not add a line about the merged PR; `merge-pr.sh`
    leaves the ledger to you. Commit
    once (`ledger-commit.sh`) at the end of your turn, together with every other ledger change
    of that turn (several merges in one turn: one commit).
@@ -161,8 +162,8 @@ Review and merge the named pull request. Read the unit's row and the
      `per-issue`: it never becomes `standing` by repetition. `Next: build #<n> (same session)`
      after an approved UI draft is the same issue's build (step 5), not a next issue: these
      conditions do not apply.
-   - Otherwise the next issue from its `ROADMAP.md` list (`Next: #<m> <link>`), or
-     `Next: stand by` if nothing unblocked is left.
+   - Otherwise the next issue from its `ROADMAP.md` list that is not `DONE` and not blocked
+     (`Next: #<m> <link>`), or `Next: stand by` if none is left.
    The plugin's Stop hook blocks the end of your turn while a merged PR has no such message.
    If the author can no longer receive one (its session was archived or deleted), clear it
    with a reason the ledger keeps:
