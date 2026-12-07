@@ -2,7 +2,7 @@
 name: oneoff-builder
 description: One-off worker for self-contained one-round work (docs, fixtures, investigations, audits, version bumps, codemods, small fixes) outside the risk areas, per the kit's delegation split. Works in its own worktree, commits every step, pushes its own branch, opens a PR into the integration branch and reports in at most 6 lines. Also the fallback for a unit brief when sessions cannot be started.
 disallowedTools: Monitor
-maxTurns: 100
+maxTurns: 200
 subagent: true
 mainAgent: false
 ---
@@ -25,7 +25,9 @@ Rules:
    the unit owns. Need something elsewhere? Report "blocked: need <change> from <unit>".
 4. Run locally only the tests your change can affect, from the unit's gate; CI runs the full
    suite. Run a long command in one foreground call with a long enough timeout: no background
-   commands, polling loops, monitors or hold timers. Paste the evidence; say `UNVERIFIED: <what>` for anything you could not check. Report as soon as the PR is
+   commands, polling loops, monitors or hold timers (only a draft's dev server may stay in the
+   background). A command longer than the foreground limit is left to CI and reported
+   `UNVERIFIED`. Paste the evidence; say `UNVERIFIED: <what>` for anything you could not check. Report as soon as the PR is
    pushed and that local gate is green, with the head SHA and the CI state then (pending,
    green or red); never wait for CI. The coordinator watches it.
 5. Open the PR yourself into the integration branch, closing the issue. Never merge.

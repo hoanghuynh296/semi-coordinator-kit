@@ -87,6 +87,8 @@ opened or steered by the owner and end with the coordinator's session.
   (a risk area, over about 150k, needs a design decision or several rounds) stops, pushes what
   it has, opens or updates its PR and reports `blocked: needs a session` with the PR link. The
   coordinator starts a session for the issue with that PR link in its prompt (same branch).
+- **Unfinished builder:** output marked partial, or without a PR link and head SHA: resume the
+  same builder; no review or merge.
 - **Fix rounds on a subagent PR:** resume the same subagent with the findings when it still
   exists (Claude Code: `SendMessage` to its agent id; Antigravity: `send_message` to the
   subagent); otherwise a fresh `oneoff-builder` gets the PR link and the findings only, not
