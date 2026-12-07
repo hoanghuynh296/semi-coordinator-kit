@@ -24,7 +24,7 @@
 #   - a "delegat..." line in COORDINATION.md carries no date
 #   - a coordination/handover/*.md note is over HANDOVER_MAX_LINES (default 150) lines or
 #     HANDOVER_MAX_CHARS (default 10000) characters: knowledge goes to the unit's docs
-#   - PROFILE.md still has unfilled <...> fields
+#   - PROFILE.md still has unfilled <...> fields (not one inside a longer code span or quoted text)
 #   - a COORDINATION.md table row that mentions PRs/ahead says "since YYYY-MM-DD" and that date is more than CEILING_DAYS
 #     (default 14, the group standard's safety ceiling) ago: the ceiling is passed, so no new
 #     feature work in that unit until the open release group is split or finished
@@ -272,7 +272,17 @@ if decisions is not None:
 
 profile = read("coordination/PROFILE.md")
 if profile is not None:
-    unfilled = [i for i, line in enumerate(profile, 1) if re.search(r"<[a-z][^<>|]*>", line)]
+    field = r"<[a-z][^<>|]*>"
+    # A <...> inside a longer code span or quoted text is prose (`Context: <k tokens>`); a span or
+    # quote that is only the field (`<develop>`) is not. A span may wrap onto one more text line.
+    wrap = r"(?:\n(?![ \t]*(?:$|[-*+|#]|\d+\.)))?"
+    span = re.compile(rf'([`"])((?:(?!\1)[^\n])*{wrap}(?:(?!\1)[^\n])*)\1', re.M)
+    def prose(m):
+        if re.fullmatch(field, m.group(2).strip()) or not re.search(field, m.group(2)):
+            return m.group(0)
+        return "\n" * m.group(0).count("\n")  # keep the line numbers
+    text = span.sub(prose, "\n".join(profile))
+    unfilled = [i for i, line in enumerate(text.split("\n"), 1) if re.search(field, line)]
     if unfilled:
         warn(f"coordination/PROFILE.md: {len(unfilled)} lines still have <...> fields to fill")
 

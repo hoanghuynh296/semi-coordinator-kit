@@ -284,6 +284,19 @@ lane jobs; run it locally with the template path when a change touches `bootstra
 
 ## Changes
 
+- **0.17.0** (not released yet):
+  - The profile holds choices only (#146). The `PROFILE.md` template says kit defaults apply and
+    copies none of them. `ledger-lint.sh` no longer counts a `<...>` inside a longer code span or
+    quoted text (`Context: <k tokens>`) as a field to fill; `<...>` alone or in plain text still is.
+    **Upgrade (each project, optional):** a profile may delete what only repeats a kit default
+    (`references/profile.md`): in Units, the release-group, Tools and session-name/reporting
+    paragraphs; the Reviewer and One-off builder rows; in Flow, the session-archive and
+    same-session lines and the `release/vX.Y.Z` recipe; in Review, "on every PR and every new
+    head"; in Budgets, default thresholds, same-session cap, delegation, report length, ledger
+    size, no-ack and token-audit lines; the Deploy defaults (who deploys, rollback, `Deploy-only`);
+    the spending rule. Keep every line that differs from the default, and the lines scripts read:
+    `Merge method:`, `Owner approves merges into:`, `Repos without PR CI:`. Re-run
+    `install-guards.sh <ledger-dir>` (the pre-commit hook runs a copy of the lint).
 - **0.16.1** (2026-12-07): a patch release: a repo without PR CI can be merged (#164). Before,
   `merge-pr.sh` refused a PR with no checks and the merge guard denied a direct merge, so only the
   owner could merge, in the GitHub UI.

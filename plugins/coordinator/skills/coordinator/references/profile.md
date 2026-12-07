@@ -4,6 +4,9 @@
 principles. It is the only place where the project's working rules are written. Commands and
 briefs read it; they do not assume a shape.
 
+It holds the project's choices and overrides only. The defaults below apply without being
+written there; a copy of one goes stale when the kit changes.
+
 Write it at kickoff or adoption (template: `templates/PROFILE.md`). Change it when the owner
 changes a rule, in the same turn, and log the change in `DECISIONS.md`.
 

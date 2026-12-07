@@ -92,6 +92,16 @@ expect_lint "url-like host:C-1 is not a cross-ledger reference" fail "$w/n3" "C-
 fresh o; echo "- C-002: use bullets" >> "$w/o/coordination/DECISIONS.md"
 expect_lint "decision as a bullet says how to write the row" fail "$w/o" "write a table row"
 
+# <...> in the PROFILE (#146): prose in a longer code span or quoted text is not a field.
+prof() { fresh "$1"; shift; printf '%s\n' '# Demo' "$@" > "$w/pf/coordination/PROFILE.md"; }
+prof pf 'Reports end `Context: <k tokens>`; sessions are "Agent: <unit> #<issue>".' \
+  'Send `PR #<n> merged. Next: <issue | handover>` (`check-context.sh --profile' '  <ledger>` reads it).' \
+  'To "Coordinator:' 'Demo <name>" only.'
+expect_lint "profile: prose with <...> is not an unfilled field" ok "$w/pf" "0 error(s), 0 warning(s)"
+prof pf '- Integration branch: `<develop>`.' '- Language: <the owner is addressed in ...>.' '| "<name>" | x |' \
+  '- A stray ` tick.' '- Known: <ports>, see `x`.' '<fast gate, e.g. CI `tests` green>'
+expect_lint "profile: real unfilled fields are still reported" ok "$w/pf" "PROFILE.md: 5 lines still have <...> fields"
+
 # stale "Updated:" against the last commit touching COORDINATION.md
 fresh p
 old="$(python3 -c 'import datetime;print(datetime.date.today()-datetime.timedelta(days=3))')"
