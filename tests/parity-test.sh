@@ -83,6 +83,12 @@ ag "guard: builder worktree on Antigravity -> deny (builder rule is Claude Code 
 cc "guard: builder worktree on Claude Code -> allow" coordinator-guard.sh EMPTY \
   "$(printf '{"session_id":"cc-coord","agent_id":"b1","agent_type":"coordinator:oneoff-builder","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"%s","content":"x"}}' "$U" "$B")"
 
+echo "--- PreToolUse run_command: merge-guard.sh (full cases in merge-guard-test.sh)"
+run_cmd() { printf '{"conversationId":"%s","hookEventName":"PreToolUse","toolCall":{"id":"t","name":"run_command","args":{"CommandLine":"%s"}}}' "$1" "$2"; }
+ag "merge-guard: gh pr merge -> deny naming merge-pr.sh" merge-guard.sh '~merge-pr.sh' "$(run_cmd ag-coord 'gh pr merge 6 --squash')"
+ag "merge-guard: other command -> allow"  merge-guard.sh '{"decision":"allow"}' "$(run_cmd ag-coord 'git status')"
+ag "merge-guard: unregistered -> allow"   merge-guard.sh '{"decision":"allow"}' "$(run_cmd ag-other 'gh pr merge 6')"
+
 echo "--- Stop / PostToolUse send_message: report-guard.sh, report-sent.sh (silent outside an opted-in agent unit; full cases in report-guard-test.sh)"
 ag "report-guard: coordinator -> stop"     report-guard.sh '{"decision":"stop"}' "$(printf '{"conversationId":"ag-coord","cwd":"%s","hookEventName":"Stop","continuationActive":false}' "$U")"
 ag "report-sent: no report -> {}"          report-sent.sh  '{}' "$(printf '{"conversationId":"ag-other","cwd":"%s","hookEventName":"PostToolUse","toolCall":{"id":"t","name":"send_message","args":{"Recipient":"Coordinator: Demo","Message":"hello"}}}' "$U")"

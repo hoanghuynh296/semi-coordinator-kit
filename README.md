@@ -256,6 +256,7 @@ bash tests/parity-test.sh          # every hook with an Antigravity payload: one
 bash tests/ag-install-test.sh      # ag-install.sh against a local origin: newest tag, --tag, a new release, --check ok / STALE, refusals, --dry-run
 bash tests/ci-watch-test.sh        # ci-watch.sh with a fake gh: green, red, stale and moved head, no checks, timeout, errors, --run, infra and the one rerun, log excerpt
 bash tests/merge-pr-test.sh        # merge-pr.sh with a fake gh: refusals, flags, issue close, pending Next + Stop guard, exempt heads, worktree
+bash tests/merge-guard-test.sh     # merge guard: segments, quoted text and heredocs, unparseable, shells, gh api GET / writes / graphql, MCP tools, guard=off, subagents, no python3, Antigravity
 bash tests/ledger-lint-test.sh     # every lint rule; a fresh ledger passes
 bash tests/ledger-commit-test.sh   # ledger-commit.sh against a local bare origin: push, rebase, conflict, refused push, lint errors, hook, product files left out, extra paths
 bash tests/token-report-test.sh    # token-report.py on a fixture session with a subagent
@@ -281,6 +282,17 @@ lane jobs; run it locally with the template path when a change touches `bootstra
 
 ## Changes
 
+- **Next release** (unreleased): a registered coordinator merges only with `merge-pr.sh` (#152).
+  The new PreToolUse hook `merge-guard.sh` denies `gh pr merge` in any form, `gh api` writes to
+  `pulls/<n>/merge` and GraphQL merge calls (also inside `bash -c`, `sh -c`, `eval`, `$(...)`),
+  `mcp__ccd_pr__set_auto_merge` unless `enabled` is false, and MCP `merge_pull_request` tools.
+  Quoted text and heredoc bodies are not denied. The shell reader is now shared with
+  `merge-reminder.sh` through `lib.sh`. Known gaps: a graphql mutation read from a file, a command
+  name from a variable or quoted apart, a script file other than `merge-pr.sh`, curl to the API,
+  `git push` to the base branch, `COORDINATOR_GH` or `--owner-approved` misuse, the web UI.
+  - **Upgrade (each machine; projects: nothing to do).** Update the plugin, then rotate running
+    coordinator sessions: they keep the old hooks until they restart. Way back: remove the
+    `merge-guard.sh` entry from both `hooks.json` files.
 - **0.15.3** (2026-12-06): a patch release: UI drafts are reviewed live (#132, PR #133). The agent
   runs the draft on its worktree dev server with a fictional seeded account and ends with the
   buttons [Gửi ảnh] / [Duyệt]; screenshots are sent only on [Gửi ảnh] or when the owner is away.

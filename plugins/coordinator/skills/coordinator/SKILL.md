@@ -137,6 +137,9 @@ registered. By default: the ledger repo, plus planning files in the units. Every
 an issue for the owning unit. Do not route around the hook with shell redirections. Never do
 for an agent what that agent's permissions denied: take it to the owner.
 
+Merges go through `merge-pr.sh` only: when you are registered, the merge guard hook denies
+`gh pr merge`, `gh api` merge writes and MCP merge or auto-merge tools, on both runtimes.
+
 ## Sessions and messages (summary; rules in `references/sessions.md`)
 
 - Every session is a top-level peer in its own worktree; the starter detaches it if nested; a replacement
