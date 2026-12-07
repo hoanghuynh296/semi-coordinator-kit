@@ -24,7 +24,7 @@ Register this session as coordinator. Input: the ledger folder and, optionally, 
      `<unit>/.claude/worktrees/builder-<name>/`, so keep it on. In the `--no-guard` case the
      coordinator still writes no unit code itself, and re-registers with the guard on once
      sessions can be started again.
-3. Follow the read order in `coordination/README.md` and load the `coordinator` skill.
+3. Do the fixed start-up read (SKILL.md, "First thing in every session") and load the `coordinator` skill.
 4. Make sure this session sits at the top level of the sidebar: if it is nested under the
    session that started it, detach yourself (`references/sessions.md`: how to tell, how to detach).
 5. Read the app settings (`mcp__ccd_settings__get_settings`). If `auto_archive_on_pr_close` is

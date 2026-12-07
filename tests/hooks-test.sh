@@ -207,6 +207,10 @@ expect_out() { # name needle-or-EMPTY output
   if [[ "$2" == EMPTY && -z "$3" ]] || [[ "$2" != EMPTY && "$3" == *"$2"* ]]; then pass=$((pass+1)); echo "PASS $1"
   else failn=$((failn+1)); printf 'FAIL %s (want: %s)\n%s\n' "$1" "$2" "$3"; fi
 }
+out="$(printf '{"session_id":"coord-1","hook_event_name":"SessionStart","source":"startup"}' | bash "$hooks/session-start.sh")"
+expect_out "SessionStart: fixed start-up read (#154)" "Start-up read, fixed, before acting:" "$out"
+expect_out "SessionStart: handover note in the start-up read" "coordination/handover/coordinator.md (if present), " "$out"
+[[ "$out" != *"follow its read order"* ]] && expect_out "SessionStart: no open-ended read order" x x || expect_out "SessionStart: no open-ended read order" EMPTY "$out"
 echo "--- SessionStart hints for unregistered sessions"
 mkdir -p "$WS/coordination" "$tmp/wrap/one/coordination" "$tmp/wrap/two/coordination" "$tmp/plain/sub"
 touch "$tmp/wrap/one/COORDINATION.md"

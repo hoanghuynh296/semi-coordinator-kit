@@ -38,7 +38,8 @@ handover carries only what is in flight; see `references/state-files.md`.
    `COORDINATION.md` ("Rotate the coordinator (<k>k, past hard): start a fresh session from the
    handover") and commit it; the owner starts the replacement at the next desktop turn.
 4. Propose the replacement to the owner in at most 4 lines: a fresh session with the same
-   name, first prompt "Read `coordination/README.md` in <ledger> and continue as <role>". It is
+   name, first prompt "Read `coordination/handover/<role>.md` in <ledger> and continue as <role>" (a
+   coordinator's start-up read is fixed: `COORDINATION.md`, that note, `PROFILE.md`). It is
    never started by the session it replaces: an agent's replacement is started by the
    coordinator; a coordinator's by the old coordinator, or by the owner from the sidebar. If
    it is nested, the starter detaches it right away (`references/sessions.md`).

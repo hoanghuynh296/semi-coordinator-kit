@@ -90,9 +90,9 @@ Batch questions into one message, decisions first.
 
 ## First thing in every session
 
-1. Find the ledger (the SessionStart hook prints it when the folder holds one). Read
-   `coordination/README.md` and follow its read order: `COORDINATION.md`, `PROFILE.md`,
-   `ROADMAP.md`, your handover note. That is your memory; trust it over recollection.
+1. Find the ledger (the SessionStart hook prints it when the folder holds one). Start-up
+   read, fixed: `COORDINATION.md`, your handover note, `PROFILE.md`; the rest only when a step
+   needs it. That is your memory; trust it over recollection.
 2. Not registered yet: follow `coordinator-register.md`. No ledger yet: `adopt.md` (existing
    project) or `kickoff.md` (new project).
 3. Contexts are measured by machine, not by you on every message: the rotation guard hook

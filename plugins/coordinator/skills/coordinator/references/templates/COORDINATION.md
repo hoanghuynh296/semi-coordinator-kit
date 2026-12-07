@@ -2,7 +2,7 @@
 
 Live state only. Finished items are deleted (history is in git and in merged PRs).
 How we work: `coordination/PROFILE.md`. What comes next: `coordination/ROADMAP.md`.
-Why: `coordination/DECISIONS.md`. Set-up and read order: `coordination/README.md`.
+Why: `coordination/DECISIONS.md`. Set-up: `coordination/README.md`.
 
 Updated: {{DATE}}
 Kit: {{KIT}} (the newest coordinator kit release whose Upgrade steps this project has run; audit step 14)
