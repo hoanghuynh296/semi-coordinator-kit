@@ -140,9 +140,46 @@ out="$(ag_b "$WT/builder-a/src/app.ts")"
 if [[ "$out" == '{"decision":"deny",'* ]]; then pass=$((pass+1)); echo "PASS AG: builder worktree stays guarded (no subagent fields)"; else failn=$((failn+1)); echo "FAIL AG builder: $out"; fi
 if [[ "$(ag_b "$L/COORDINATION.md")" == '{"decision":"allow"}' ]]; then pass=$((pass+1)); echo "PASS AG: ledger allow output unchanged"; else failn=$((failn+1)); echo "FAIL AG ledger allow"; fi
 
+echo "--- own state and the installed kit (#153): denied before the builder rule and the ~/.claude allow"
+own="the coordinator's own state or the installed kit"
+g() { ev "${2:-coord-1}" Write file_path "$1" | env -u CLAUDE_CONFIG_DIR bash "$hooks/coordinator-guard.sh"; }
+H="$COORDINATOR_HOME" K="$HOME/.claude/plugins"
+expect_has "$own" "$(g "$H/sessions/coord-1")" "(registration)"
+expect_has "$own" "$(g "$H/give-ups.log")" "(give-up log)"
+expect_has "$own" "$(g "$H/verdicts/o__r__1__abc")" "(verdict)"
+expect_has "$own" "$(g "$H/state/coord-1/pending-next")" "(hook state)"
+expect_has "$own" "$(g "$H")" "(home itself)"
+expect_has "$own" "$(g "$K/installed_plugins.json")" "(installed_plugins.json)"
+expect_has "$own" "$(g "$K/cache/semi/coordinator/0.15.3/hooks/lib.sh")" "(plugin cache)"
+expect_has "$own" "$(g "$K/cache/semi/coordinator")" "(plugin cache dir)"
+expect_has "$own" "$(g "$K/marketplaces/semi/.claude-plugin/marketplace.json")" "(marketplace)"
+expect_has "$own" "$(g "$HOME/.Claude/Plugins/Installed_Plugins.json")" "(letter case, config)"
+expect_has "$own" "$(g "$H/SESSIONS/coord-1")" "(letter case, home)"
+ln -s "$H" "$tmp/home-link"
+expect_has "$own" "$(g "$tmp/home-link/sessions/coord-1")" "(symlink)"
+expect_has "$own" "$(evs coord-1 a1 coordinator:oneoff-builder "$H/sessions/coord-1" | bash "$hooks/coordinator-guard.sh")" "(builder)"
+mkdir -p "$tmp/cfg/plugins" "$tmp/ag-kit"; ln -s "$tmp/ag-kit" "$tmp/ag-link"
+expect_has "$own" "$(ev coord-1 Write file_path "$tmp/cfg/plugins/installed_plugins.json" | CLAUDE_CONFIG_DIR="$tmp/cfg" bash "$hooks/coordinator-guard.sh")" "(CLAUDE_CONFIG_DIR)"
+expect_has "$own" "$(ev coord-1 Write file_path "$tmp/ag-link/hooks/lib.sh" | COORDINATOR_AG_LINK="$tmp/ag-link" bash "$hooks/coordinator-guard.sh")" "(Antigravity link)"
+expect_has "$own" "$(ev coord-1 Write file_path "$tmp/ag-kit/hooks/lib.sh" | COORDINATOR_AG_LINK="$tmp/ag-link" bash "$hooks/coordinator-guard.sh")" "(Antigravity link target)"
+out="$(ag_b "$H/sessions/coord-1")"
+if [[ "$out" == '{"decision":"deny",'* && "$out" == *"$own"* ]]; then pass=$((pass+1)); echo "PASS AG: own state denied"; else failn=$((failn+1)); echo "FAIL AG own state: $out"; fi
+for f in "$HOME/.claude/projects/x/memory/MEMORY.md" "$K/cache/semi/ui-kit/1.0/x.md" "$K/cache/semi/coordinator-notes/x.md" "$HOME/.claude/settings.local.json"; do
+  out="$(g "$f")"
+  if [[ -z "$out" ]]; then pass=$((pass+1)); echo "PASS allowed: ${f#"$HOME"/}"; else failn=$((failn+1)); printf 'FAIL denied: %s\n%s\n' "$f" "$out"; fi
+done
+for s in lane-7 coord-3x; do
+  out="$(g "$H/sessions/coord-1" "$s")"
+  if [[ -z "$out" ]]; then pass=$((pass+1)); echo "PASS unregistered $s: own state allowed"; else failn=$((failn+1)); echo "FAIL unregistered $s: $out"; fi
+done
+"$root/plugins/coordinator/scripts/register.sh" coord-9 "$tmp/ledger" "$tmp/proj" >/dev/null
+if grep -q "^ledger=" "$H/sessions/coord-9"; then pass=$((pass+1)); echo "PASS register.sh still writes its registration"; else failn=$((failn+1)); echo "FAIL register.sh"; fi
+
 echo "--- registered without the guard"
 "$root/plugins/coordinator/scripts/register.sh" coord-3 "$W" "$W/products/app" --no-guard >/dev/null
 check "no-guard unit code"        allow "$(ev coord-3 Write file_path "$WS/products/app/src/main.py")"
+check "no-guard own state (#153)" allow "$(ev coord-3 Write file_path "$COORDINATOR_HOME/sessions/coord-3")"
+check "no-guard plugin cache"     allow "$(ev coord-3 Write file_path "$HOME/.claude/plugins/cache/semi/coordinator/x.sh")"
 
 echo "--- registered with --allow-none"
 "$root/plugins/coordinator/scripts/register.sh" coord-5 "$W" "$W/products/app" --allow-none >/dev/null
@@ -426,13 +463,21 @@ for mode in jq python3; do
     "$(sm coord-1 mcp__ccd_session_mgmt__send_message $'PR #14 merged.\nNext: done')"
   expect_eq  "only o/r#7 left"                         "o/r#7 " "$(pend coord-1)"
 
-  rm -f "$COORDINATOR_HOME/state/coord-1/stop-blocks"
+  rm -f "$COORDINATOR_HOME/state/coord-1/stop-blocks" "$COORDINATOR_HOME/give-ups.log"
   expect_out "turn end: block 1"                       '"decision":"block"' "$(stop coord-1 false)"
   expect_out "continued: block 2"                      '"decision":"block"' "$(stop coord-1 true)"
   expect_out "continued: block 3"                      '"decision":"block"' "$(stop coord-1 true)"
   out="$(stop coord-1 true)"
   expect_out "continued: 4th stop allowed, warning"    'systemMessage' "$out"
   [[ "$out" != *'"decision":"block"'* ]] && { pass=$((pass+1)); echo "PASS 4th stop is not blocked"; } || { failn=$((failn+1)); echo "FAIL 4th stop blocked"; }
+  expect_eq  "continued: 5th stop allowed, same text"  "$out" "$(stop coord-1 true)"
+  expect_eq  "one give-up line for the turn (#153)"    "1" "$(grep -cE '^[0-9T:-]+Z next-guard coord-1 o/r#7$' "$COORDINATOR_HOME/give-ups.log")"
+  expect_eq  "give-ups.sh counts it"                   "give-ups since 2000-01-01: 1 (next-guard 1)" "$(bash "$root/plugins/coordinator/scripts/give-ups.sh" 2000-01-01)"
+  rm -f "$COORDINATOR_HOME/give-ups.log"; mkdir "$COORDINATOR_HOME/give-ups.log"   # unwritable log
+  stop coord-1 false >/dev/null; stop coord-1 true >/dev/null; stop coord-1 true >/dev/null
+  rc=0; out2="$(stop coord-1 true 2>&1)" || rc=$?
+  expect_eq  "unwritable log: same output, exit 0"     "$out 0" "$out2 $rc"
+  rmdir "$COORDINATOR_HOME/give-ups.log"
   expect_out "next turn blocks again"                  '"decision":"block"' "$(stop coord-1 false)"
   merged 'o/r8#60'; mr coord-1 'gh pr merge 60 -R o/r8' >/dev/null
   expect_out "Stop reason names the same-session form" '(same session)' "$(stop coord-1 false)"
