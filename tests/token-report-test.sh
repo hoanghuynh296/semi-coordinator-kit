@@ -34,5 +34,8 @@ text="$(python3 -I "$script" "$fx" --top 3)"
 grep -q "Agent: demo #1" <<<"$text" && ok "table names the subagent" || bad "table names the subagent"
 grep -q "Largest tool results" <<<"$text" && ok "table lists largest results" || bad "table lists largest results"
 python3 -I "$script" >/dev/null 2>&1 && bad "no argument exits non-zero" || ok "no argument exits non-zero"
+rm -rf "$root/plugins/coordinator/scripts/__pycache__"
+python3 "$script" "$fx" --json >/dev/null
+[[ -e "$root/plugins/coordinator/scripts/__pycache__" ]] && bad "token-report leaves no __pycache__" || ok "token-report leaves no __pycache__"
 echo "token-report: $pass passed, $failn failed"
 [[ $failn -eq 0 ]]

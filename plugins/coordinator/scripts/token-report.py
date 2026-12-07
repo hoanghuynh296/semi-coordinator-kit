@@ -15,6 +15,7 @@ Read-only. Python 3 standard library only.
 """
 import json, os, sys, glob, collections, importlib.util
 
+sys.dont_write_bytecode = True  # no __pycache__ next to the kit's scripts
 _spec = importlib.util.spec_from_file_location("process_report", os.path.join(os.path.dirname(os.path.abspath(__file__)), "process-report.py"))
 _pr = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_pr)

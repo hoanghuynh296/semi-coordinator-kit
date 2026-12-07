@@ -67,6 +67,10 @@ reg c-idle1h; LAST_AT="$(date -u -v-30M +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date 
 lacks "1-hour cache, idle 30 min: no idle line" 'idle' "$(prompt c-idle1h)"
 reg c-idle5; LAST_AT="$(date -u -v-30M +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '30 min ago' +%Y-%m-%dT%H:%M:%SZ)" transcript c-idle5 320000
 has  "5-min cache, idle 30 min: idle line" 'past the 5-min prompt cache' "$(prompt c-idle5)"
+reg c-idle-hard; LAST_AT=2026-01-01T00:01:00Z transcript c-idle-hard 460000
+out="$(prompt c-idle-hard)"
+has  "hard, idle: the hard line"           'rotate in this turn' "$out"
+lacks "hard, idle: no reminder suffix"     'a reminder, not a block' "$out"
 reg c-under; transcript c-under 249999
 none "249999: ok, no output"               "$(prompt c-under)$(stop c-under)"
 reg c-at;    transcript c-at 250000

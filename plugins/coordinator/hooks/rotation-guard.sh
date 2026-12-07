@@ -194,7 +194,7 @@ if [[ "$mode" == prompt ]]; then
     msg="Coordinator at $(k "$ctx") / soft $(k "$soft"): rotate now (procedure handover.md, then a replacement)"
   fi
   [[ -n "$agents" ]] && msg+="; first wait for the background subagent(s) still running: $agents"
-  [[ "$idle" =~ ^[0-9]+$ ]] && msg+="; idle ${idle} min, past the ${ttl}-min prompt cache: this turn rewrites the whole context, so rotate rather than resume here (a reminder, not a block)"
+  [[ "$level" == SOFT && "$idle" =~ ^[0-9]+$ ]] && msg+="; idle ${idle} min, past the ${ttl}-min prompt cache: this turn rewrites the whole context, so rotate rather than resume here (a reminder, not a block)"
   if (( ag )); then
     printf '{"injectSteps":[{"systemMessage":{"systemMessage":%s}}]}\n' "$(json_string "$msg")"
   else
