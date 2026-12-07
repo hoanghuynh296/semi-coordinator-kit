@@ -182,10 +182,17 @@ has references/procedures/review-merge.md 'same turn as the merge' \
   || bad "review-merge step 9 lacks the same-turn Next message, get_usage or next-clear.sh"
 has references/procedures/review-merge.md 'reports "PR ready" again and waits again' \
   && ok "review-merge: after findings the agent fixes, reports and waits" || bad "review-merge: findings loop not stated"
+python3 -I - "$skill/references/workflow.md" <<'PY' \
+  && ok "workflow.md sends the merge notice before archiving" || bad "workflow.md archives before the merge notice"
+import sys
+s = open(sys.argv[1], encoding="utf-8").read().split("6. Merge with the profile's method", 1)[1].split("\n7. ", 1)[0]
+assert s.index("send it the merge notice") < s.index("archive its session")
+PY
 has references/pitfalls.md 'Both sides waited after a merge' && ok "pitfalls record the post-merge stall" \
   || bad "pitfalls miss the post-merge stall"
 for phrase in 'continue without asking' 'Tell the agent nothing about the merge' 'Silence means' \
-              'next two or three' 'next one or two in order'; do
+              'next two or three' 'next one or two in order' \
+              'three at once' 'runs as its own session' 'remove the issue from `ROADMAP' 'remove the item'; do
   if grep -rqi -- "$phrase" "$plugin"; then bad "the kit still says \"$phrase\""; else ok "the kit no longer says \"$phrase\""; fi
 done
 has references/procedures/handover.md 'next-clear.sh" <session> --handover' \

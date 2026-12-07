@@ -123,7 +123,8 @@ Review and merge the named pull request. Read the unit's row and the
      Check `mcp__ccd_pr__get_status`, unbind (`mcp__ccd_pr__unbind_pr`) every merged PR bound to you,
      and ask the owner again to turn the setting off.
 7. **Ledger.** Update the unit's row in `COORDINATION.md` (in progress, "integration ahead
-   by"); remove the issue from `ROADMAP.md`. Do not add a line about the merged PR; `merge-pr.sh`
+   by"); keep the issue in its `ROADMAP.md` group, with `DONE ` first, until the group is
+   released (`milestone-close.md` step 7). Do not add a line about the merged PR; `merge-pr.sh`
    leaves the ledger to you. Commit
    once (`ledger-commit.sh`) at the end of your turn, together with every other ledger change
    of that turn (several merges in one turn: one commit).
