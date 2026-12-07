@@ -114,15 +114,15 @@ rebase, push, one line of output).
    whose first line starts with `PR ready:` (head SHA, CI state; agents never wait for CI,
    `templates/unit-brief.md` rule 4), review and CI fixes, then it waits. `per-issue` units get
    a fresh session per issue, except under the strict same-session rule (`review-merge.md`
-   step 9). A unit never idles while it has unblocked backlog.
+   step 9). A unit with unblocked backlog never idles.
 3. **Review** (`review-merge.md`): on every "PR ready" start
    `bash "<plugin>/scripts/ci-watch.sh" <owner/repo> <N> <head sha>` with `run_in_background`
-   in the same turn, and review in parallel. Merge only on CI green for the reported head, gate
-   evidence you checked yourself, diff in scope, the Reviewer's pass on that head, manual
-   checks done or `UNVERIFIED`. In the same turn send the author its merge notice (step 9
-   there); the Stop hook blocks your turn's end until it is sent.
-4. **Group and ceiling:** after each merge check whether the unit's open release group is
-   complete (then `milestone-close`) and whether the safety ceiling is reached (then no new
+   in the same turn; review in parallel. Merge only on CI green for the reported head (except a
+   repo on "Repos without PR CI", `review-merge.md` step 2), gate evidence you checked yourself,
+   diff in scope, the Reviewer's pass on that head, manual checks done or `UNVERIFIED`. Send the
+   author its merge notice in that turn (step 9; the Stop hook holds you until sent).
+4. **Group and ceiling:** after each merge check if the unit's open release group is
+   complete (then `milestone-close`) and if the safety ceiling is reached (then no new
    feature issues for that unit: split the group or finish it, verify, release).
 5. **Release** (`milestone-close.md`): the profile says who releases each unit. For
    owner-released units prepare the notes per group: what changed, what apps must do, what was

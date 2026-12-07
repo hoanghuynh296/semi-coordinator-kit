@@ -9,13 +9,20 @@
 #                    [--owner-approved]
 #
 #   1. refuses, with one line why and no merge (exit 1), when the PR is not open, its head is not
-#      <head sha> (full or a prefix of 7+), or CI on that head is red, pending or has no checks,
-#      or its base is a branch the profile's "Owner approves merges into:" line names (none, a
+#      <head sha> (full or a prefix of 7+), or CI on that head is red, pending or has no checks
+#      (but see "No CI" below), or its base is a branch the profile's "Owner approves merges into:" line names (none, a
 #      <placeholder> or no line: no branch) and --owner-approved is not given; or, after those,
 #      when no readable Reviewer pass is recorded for that exact head (#149; written only by
 #      hooks/reviewer-verdict.sh; --owner-approved does not replace it). Exempt by content (step
 #      1b): a backmerge/* that adds nothing to the default branch, a release/* whose every commit
 #      is reviewed or a version bump; otherwise they need their own pass too
+#      No CI (#164): a repo on the profile's "- Repos without PR CI: owner/a, owner/b." line (that
+#      exact label at the start of a line outside code fences; plain owner/repo items, case
+#      ignored; reading stops at the first item that is not one) merges with no checks when
+#      `gh api repos/<repo>/actions/runs?head_sha=<head>` says total_count 0; any run or an
+#      unreadable answer refuses. No --ledger or no readable profile lists nothing. Only the owner
+#      decides that line. A status-based CI outside GitHub Actions that has not reported yet is
+#      not seen. The first output line then says "no CI (profile)"
 #   2. `gh pr merge <N> --<method> --delete-branch --match-head-commit <sha>`; the method is
 #      --method, else the first word after "Merge method:" in <ledger>/coordination/PROFILE.md
 #      (squash or rebase; a <placeholder> is ignored), else merge
@@ -35,7 +42,7 @@
 # Conversation ID; default $COORDINATOR_SESSION_ID). --next: the text after "Next: " (default done).
 # --ledger is read only: commit the ledger once at the end of the turn with ledger-commit.sh.
 # Output (at most 6 lines):
-#   merge-pr: <repo>#<N> merged into <base> (<method>, <sha7>)[; closed <issues>]
+#   merge-pr: <repo>#<N> merged into <base> (<method>, <sha7>)[; no CI (profile)][; closed <issues>]
 #   send to <author>: PR #<N> merged. Next: <text>      (or: no Next message: exempt head <ref>)
 #   archive: <name>                                     (--per-issue only)
 #   worktree: removed <path> | kept: <reason> | none for <branch>   (--per-issue with --repo-dir)
@@ -107,13 +114,39 @@ if [[ -z "$method" ]]; then
 fi
 
 # 1. State, head, CI. The python part prints key=value lines, or "refuse <why>" / "error <why>".
-facts="$(python3 -I - "$gh" "$repo" "$num" "$sha" <<'PY'
-import json, subprocess, sys
-gh, repo, num, want = sys.argv[1:5]
+facts="$(python3 -I - "$gh" "$repo" "$num" "$sha" "$prof" "$ledger" <<'PY'
+import json, re, subprocess, sys
+gh, repo, num, want, prof, ledger = sys.argv[1:7]
 want = want.lower()
 def run(args):
     p = subprocess.run([gh] + args, capture_output=True, text=True, timeout=60)
     return p.returncode, p.stdout, (p.stderr or p.stdout).strip().splitlines()[-1:] or [""]
+def listed_without_ci():  # is repo on the profile line? anything unreadable means no
+    try:
+        with open(prof, encoding="utf-8-sig") as f:
+            text = f.read()
+    except (OSError, ValueError):
+        return False
+    fence = ""
+    for line in text.splitlines():
+        mark = line.lstrip()[:3]
+        if mark in ("\x60\x60\x60", "~~~"):
+            fence = mark if not fence else "" if mark == fence else fence
+            continue
+        m = None if fence else re.match(r"- Repos without PR CI:(.*)", line)
+        if not m:
+            continue
+        value = m.group(1).strip()
+        if value.endswith("."):
+            value = value[:-1]
+        for item in value.split(","):
+            item = item.strip()
+            if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", item):
+                break
+            if item.lower() == repo.lower():
+                return True
+        return False
+    return False
 rc, out, err = run(["pr", "view", num, "-R", repo, "--json",
                     "state,url,headRefOid,headRefName,baseRefName,author,closingIssuesReferences,body"])
 if rc != 0:
@@ -135,10 +168,24 @@ if rc == 0 or out.strip().startswith("["):
         checks = json.loads(out or "[]")
     except ValueError:
         print("error gh pr checks: not JSON"); sys.exit()
-elif "no checks reported" not in err[0]:
+if not checks and rc != 0 and "no checks reported" not in err[0]:
     print("error gh pr checks: " + err[0]); sys.exit()
+noci = ""
 if not checks:
-    print(f"refuse no CI checks on {head[:7]}: merge by hand only if the profile's gate has no CI"); sys.exit()
+    why = f"refuse no CI checks on {head[:7]}"
+    if not listed_without_ci():
+        hint = "" if ledger else "; pass --ledger so the profile is read"
+        print(why + ": only a repo on the profile line \"Repos without PR CI:\" merges without them, and the owner decides that line (a DECISIONS.md row)" + hint); sys.exit()
+    try:
+        rc, out, err = run(["api", f"repos/{repo}/actions/runs?head_sha={head}"])
+        runs = json.loads(out).get("total_count") if rc == 0 else None
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        runs = None
+    if type(runs) is not int:
+        print(why + ": cannot read the workflow runs for this head, so the profile line does not apply"); sys.exit()
+    if runs != 0:
+        print(why + f", but GitHub has {runs} workflow run(s) for this head: wait for its checks"); sys.exit()
+    noci = "1"
 red = [c.get("name", "?") for c in checks if c.get("bucket") in ("fail", "cancel")]
 pend = [c.get("name", "?") for c in checks if c.get("bucket") == "pending"]
 if red:
@@ -155,7 +202,6 @@ for i in v.get("closingIssuesReferences") or []:
     ir = f"{owner}/{name}" if owner and name else repo
     if i.get("number"):
         issues.append(f"{ir}#{i['number']}")
-import re
 # GitHub fills closingIssuesReferences only for a PR into the default branch, so on any other
 # base read the closing keywords from the body too (code blocks and inline code do not count).
 body = re.sub(r"(?s)(```|~~~).*?(\1|\Z)", " ", v.get("body") or "")
@@ -175,6 +221,7 @@ print("base=" + (v.get("baseRefName") or ""))
 print("default=" + default)
 print("author=" + ((v.get("author") or {}).get("login") or ""))
 print("issues=" + " ".join(issues))
+print("noci=" + noci)
 PY
 )" || die "python3 failed"
 first="${facts%%$'\n'*}"
@@ -187,6 +234,7 @@ esac
 fact() { printf '%s\n' "$facts" | sed -n "s/^$1=//p" | head -n 1; }
 head="$(fact head)"; headref="$(fact headref)"; base="$(fact base)"; default="$(fact default)"
 author="$(fact author)"; issues="$(fact issues)"; key="$(fact key)"
+noci=""; [[ "$(fact noci)" == 1 ]] && noci="; no CI (profile)"
 if [[ $owner_ok -eq 0 && " $owner_branches " == *" $base "* ]]; then
   echo "merge-pr: refused: merges into $base need the owner's approval (PROFILE.md \"Owner approves merges into:\"); ask once, then rerun with --owner-approved"
   exit 1
@@ -347,7 +395,7 @@ out="$("$gh" pr merge "$num" -R "$repo" "--$method" --delete-branch --match-head
 merge_err="$(printf '%s\n' "$out" | grep . | tail -1)"
 state="$("$gh" pr view "$num" -R "$repo" --json state --jq .state 2>/dev/null)" || state=""
 if [[ -z "$state" ]]; then
-  echo "merge-pr: $repo#$num merge state unknown (gh pr merge exit $merge_rc${merge_err:+: $merge_err}): check it and send the Next anyway"
+  echo "merge-pr: $repo#$num merge state unknown$noci (gh pr merge exit $merge_rc${merge_err:+: $merge_err}): check it and send the Next anyway"
   if next_exempt "$headref" "$author"; then echo "no Next message: exempt head $headref"; exit 4; fi
   record_next; echo "$state_line"; exit 4
 fi
@@ -355,7 +403,7 @@ if [[ "$state" != "MERGED" ]]; then
   echo "merge-pr: merge failed: $repo#$num is $state${merge_err:+: $merge_err}"
   exit 3
 fi
-result="merge-pr: $repo#$num merged into $base ($method, ${head:0:7})"
+result="merge-pr: $repo#$num merged into $base ($method, ${head:0:7})$noci"
 [[ $merge_rc -ne 0 ]] && result+="; gh pr merge exited $merge_rc (${merge_err:-no message}; check the branch was deleted)"
 
 # 3. Linked issues when the base is not the default branch.
