@@ -32,7 +32,8 @@
 #       #### Group <name> → vX.Y.Z (large|small)     (a small group may name another target)
 #       1. owner/repo#N title                        (or #N; "DONE " or "(blocked on: ...)" may come first)
 #     one warning per heading that does not match, per group without a numbered line, and per numbered
-#     line that does not start with its issue. A "Group" heading is read when it has an arrow or sits
+#     line that does not start with its issue, and per bullet "- Group <name> → ..." under those
+#     sections. A "Group" heading is read when it has an arrow or sits
 #     under "Backlog..." or "Release groups"; unfilled template lines are not checked.
 #   - a row of the "Reviews due" table in ROADMAP.md is past its review date, misses a field
 #     (group, why, measure, review date; only the measure may be "none") or has no readable date
@@ -440,6 +441,11 @@ def check_groups(roadmap):
             elif m.group(3) == "large" and not re.fullmatch(r"v\d+\.\d+\.\d+", m.group(2)):
                 warn(f"coordination/ROADMAP.md:{i}: a large group needs a version as its target "
                      f"(vX.Y.Z), not '{m.group(2)}'")
+            continue
+        bullet = re.match(r"\s*[-*+]\s+[*_]*Group\s+[^:]*?(?:→|->)", line)
+        if bullet and re.match(r"(Backlog|Release groups)\b", section, re.I) and not template(bullet.group().replace("->", "→")):
+            warn(f"coordination/ROADMAP.md:{i}: a release group written as a bullet; write each group "
+                 "as a #### heading with numbered issue lines")
             continue
         item = group and re.match(r"\d+\.\s+(.*)", line)
         if not item:

@@ -174,8 +174,12 @@ one "plain bullets" "has no numbered issue lines" "#### Group A → v1.0.0 (larg
 for v in "M3: #167 orders" "web #80 audit" "#166–#173 all" "[acme/web#1](https://x.test/1) a" "DONE platform #102"; do
   one "numbered line '$v'" "must start with its issue" "#### Group A → v1.0.0 (large)" "1. $v"
 done
-fresh f3; printf '## Backlog per unit (ordered)\n- Group A → v1.0.0 (large): #1\n1. prose\n' >> "$w/f3/coordination/ROADMAP.md"
-expect_lint "groups: without group headings nothing is checked" ok "$w/f3" "0 error(s), 1 warning(s)"
+one "a group as a bullet" "written as a bullet" "- Group M3 Orders → v0.4.0 (large): #166, #170 merged"
+one "a bold bullet group" "written as a bullet" "- **Group draft-live -> v1.9.1 (small):** ds#324"
+grp f4 "- Group UI direction (owner): new pages → Semi" "- New issues are placed in a group → see ticket."
+expect_lint "groups: other bullets are not groups" ok "$w/f4" "0 error(s), 1 warning(s)"
+fresh f3; printf -- '- Group A → v1.0.0 (large): #1\n1. prose\n' >> "$w/f3/coordination/ROADMAP.md"
+expect_lint "groups: a bullet outside the backlog is not checked" ok "$w/f3" "0 error(s), 1 warning(s)"
 
 # Finished work (#57): a warning by default, with each line's age, oldest first; an error only
 # when the ledger sets FINISHED_DAYS. A line's date: its last commit (git blame), else "Updated:".
