@@ -21,6 +21,13 @@ Each group is one theme with a target version; a group is released when all its 
 merged and its verification debt is cleared. Large = own group; small rides with an open
 group or a patch batch group.
 
+A status dashboard reads these headings and numbered lines (progress = merged issues / issues in
+all groups, from GitHub), so keep the shape; a merged issue stays in its group's list, never moved
+into prose. `ledger-lint.sh` warns on other shapes. Example:
+
+    #### Group Phone filters → v0.11.0 (large)
+    1. acme/web#12 Filter by area code
+
 ### <unit>
 
 #### Group <name> → v<X.Y.Z> (large|small)

@@ -70,6 +70,20 @@ backlog as one row of "Reviews due" (group, why, measure or `none`, review date)
 coordinator reviews the row itself once its date has passed (`audit.md` step 3); it is then
 deleted, or gets a later date. The owner is asked only to drop or redirect something. A ledger without the table stays valid.
 
+A status dashboard reads this format directly, so it is the same in every ledger: phase = the first
+group with an issue not yet merged, progress = merged issues / issues in all groups, both from the
+issues' state on GitHub. For example:
+
+```markdown
+#### Group Phone filters → v0.11.0 (large)
+1. acme/web#12 Filter by area code
+```
+
+A large group's target is a version; a small one may say `→ rides the next release` or the like. Each
+issue is one numbered line starting `owner/repo#N` or `#N` (`DONE ` or `(blocked on: ...)` may come
+first). Merged issues stay in the list until the group is released; do not move them into prose or
+plain bullets. The lint only warns, so an older ledger stays valid.
+
 An issue sits in exactly one group. An item without an issue is an idea, not backlog. Either create the issue or leave it under
 "Ideas".
 

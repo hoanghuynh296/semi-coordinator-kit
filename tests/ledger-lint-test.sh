@@ -128,9 +128,9 @@ fresh g1; printf '| core | v0.10.0 | 3 PRs, since 2020-01-01; group Phone filter
 expect_lint "unit row past the ceiling days is a warning" ok "$w/g1" "safety ceiling"
 fresh g2; printf '| core | v0.10.0 | 3 PRs, since %s; group Phone filters | #5 | nothing |\n' "$(date +%Y-%m-%d)" >> "$w/g2/COORDINATION.md"
 expect_lint "unit row inside the ceiling is clean" ok "$w/g2" "1 warning(s)"
-fresh g3; printf '#### Group Phone filters → v0.11.0 (large)\n#### Group Fixes → v0.10.1 (small)\n' >> "$w/g3/coordination/ROADMAP.md"
-expect_lint "sized release groups are accepted" ok "$w/g3" "0 error(s)"
-fresh g4; printf '#### Group Phone filters → v0.11.0\n' >> "$w/g4/coordination/ROADMAP.md"
+fresh g3; printf '#### Group Phone filters → v0.11.0 (large)\n1. #1 a\n#### Group Fixes → v0.10.1 (small)\n1. #2 b\n' >> "$w/g3/coordination/ROADMAP.md"
+expect_lint "sized release groups are accepted" ok "$w/g3" "0 error(s), 1 warning(s)"
+fresh g4; printf '#### Group Phone filters → v0.11.0\n1. #1 a\n' >> "$w/g4/coordination/ROADMAP.md"
 expect_lint "group heading without a size is a warning" ok "$w/g4" "needs its size"
 fresh g5; sed -i.bak 's/Integration limit/Release/' "$w/g5/coordination/PROFILE.md"; rm -f "$w/g5/coordination/PROFILE.md.bak"
 expect_lint "old and new profile column both lint" ok "$w/g5" "0 error(s)"
@@ -139,6 +139,47 @@ fresh g6; printf '## Group findings (first survey)\n' >> "$w/g6/coordination/ROA
 expect_lint "non-release heading starting with Group is ignored" ok "$w/g6" "1 warning(s)"
 fresh g7; printf '| core | idle since 2020-01-01 | nothing |\n' >> "$w/g7/COORDINATION.md"
 expect_lint "non-unit row with an old since-date gives no ceiling warning" ok "$w/g7" "1 warning(s)"
+
+# Release group format (#139): warnings only. "1 warning(s)" is the unfilled profile alone.
+grp() { # dir line... : a fresh ledger with these lines at the start of the backlog
+  local d="$1"; shift; fresh "$d"
+  python3 -I - "$w/$d/coordination/ROADMAP.md" "$@" <<'PY'
+import sys
+p, new = sys.argv[1], sys.argv[2:]
+lines = open(p, encoding="utf-8").read().split("\n")
+at = next(i for i, l in enumerate(lines) if l.startswith("### <unit>"))
+lines[at:at] = ["### web", ""] + new + [""]
+open(p, "w", encoding="utf-8").write("\n".join(lines))
+PY
+}
+grp f1 "#### Group Phone filters → v0.11.0 (large)" "Why: speed. Measure: none" "1. acme/web#12 Filter" \
+  "2. DONE #13 Sort" "3. (blocked on: #13) acme/web#14: Export" "   1. a nested step" "##### Notes" "4. #15." \
+  "#### Group Fixes -> rides the next release (small)" "1. DONE (blocked on: money) #16 Fix" \
+  "#### Group Next → v<X.Y.Z> (large)" "text only" '```' "#### Group x" '```' "<!-- #### Group y -->"
+expect_lint "groups: the template shape is clean" ok "$w/f1" "0 error(s), 1 warning(s)"
+one() { # name needle line... : exactly one new warning, exit 0
+  local name="$1" needle="$2"; shift 2; n=$((n+1)); grp "f2$n" "$@"
+  expect_lint "groups: $name" ok "$w/f2$n" "$needle"
+  expect_lint "groups: $name, only once" ok "$w/f2$n" "0 error(s), 2 warning(s)"
+}
+n=0
+one "no size" "needs its size" "#### Group A → v1.0.0" "1. #1 a"
+one "no target" "write this release group heading as" "#### Group A (large)" "1. #1 a"
+one "no arrow, no size" "needs its size" "#### Group A (own release group after v1.0.0)" "1. #1 a"
+one "text after the size" "nothing after the size" "#### Group A → v1.0.0 (small), later" "1. #1 a"
+one "wrong heading level" "write this release group heading as" "### Group A → v1.0.0 (large)" "1. #1 a"
+one "a large group without a version" "needs a version" "#### Group A → next VERSION (large)" "1. #1 a"
+one "prose only" "'A' has no numbered issue lines" "#### Group A → v1.0.0 (large)" "acme/web#1 and #2 are merged."
+one "plain bullets" "has no numbered issue lines" "#### Group A → v1.0.0 (large)" "- web: #1 a" "- api: #2 b"
+for v in "M3: #167 orders" "web #80 audit" "#166–#173 all" "[acme/web#1](https://x.test/1) a" "DONE platform #102"; do
+  one "numbered line '$v'" "must start with its issue" "#### Group A → v1.0.0 (large)" "1. $v"
+done
+one "a group as a bullet" "written as a bullet" "- Group M3 Orders → v0.4.0 (large): #166, #170 merged"
+one "a bold bullet group" "written as a bullet" "- **Group draft-live -> v1.9.1 (small):** ds#324"
+grp f4 "- Group UI direction (owner): new pages → Semi" "- New issues are placed in a group → see ticket."
+expect_lint "groups: other bullets are not groups" ok "$w/f4" "0 error(s), 1 warning(s)"
+fresh f3; printf -- '- Group A → v1.0.0 (large): #1\n1. prose\n' >> "$w/f3/coordination/ROADMAP.md"
+expect_lint "groups: a bullet outside the backlog is not checked" ok "$w/f3" "0 error(s), 1 warning(s)"
 
 # Finished work (#57): a warning by default, with each line's age, oldest first; an error only
 # when the ledger sets FINISHED_DAYS. A line's date: its last commit (git blame), else "Updated:".
@@ -277,7 +318,7 @@ if [[ $rc -eq 0 && "$out" == *"could not be checked (RuntimeError: boom)"* ]]; t
 else failn=$((failn+1)); echo "FAIL reviews: crash rc=$rc: $out"; fi
 # a locale that cannot print the ledger's text
 rows r20 "| Nhóm đầu → v1 | w | none | 2020-01-01 |"
-printf '#### Group Nhóm → v0.11.0\n' >> "$w/r20/coordination/ROADMAP.md"
+printf '#### Group Nhóm → v0.11.0\n1. #1 a\n' >> "$w/r20/coordination/ROADMAP.md"
 locales="$(locale -a 2>/dev/null || true)"
 for loc in en_US.ISO8859-1 en_US.US-ASCII; do
   if grep -qx "$loc" <<<"$locales"; then
