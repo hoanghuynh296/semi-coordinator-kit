@@ -62,6 +62,9 @@ unit.
    before reporting: you run only when a message arrives, and a green CI run sends you none,
    so "I'll report once CI is green" stalls both sides. The coordinator watches CI. If CI
    goes red later, Auto-fix or the coordinator wakes you to fix it.
+   The local gate may run tests in parallel (worker count computed from the machine);
+   tests that cannot run in parallel are marked serial and run after, never skipped. The
+   evidence still names the gate command and its result.
    Packs: before that report go through the "Checklist" of each pack on the Packs line with your
    own diff and fix what fails. The PR description gets one line per pack:
    `Pack check: <pack>: <what you fixed, or "nothing found">; UNVERIFIED: <items you could not check,
