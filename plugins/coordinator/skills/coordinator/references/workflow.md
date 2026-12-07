@@ -39,7 +39,7 @@ except under the strict same-session rule of `review-merge.md` step 9.
 Starting, placing (top-level peers, each in its own worktree) and naming sessions, and the
 subagent fallback when none can be started: `references/sessions.md`.
 
-Never leave a unit idle while its `ROADMAP.md` list has an item that is not blocked.
+Never leave a unit idle while its `ROADMAP.md` list has an item that is not `DONE` and not blocked.
 
 ## 4. The agent's loop (agents do this, not the coordinator)
 
@@ -81,11 +81,12 @@ until it has.
    If a manual check is skipped, the merge note says `UNVERIFIED: <what>` and the item goes on
    the verification debt list in `ROADMAP.md`.
 5. A stacked PR is retargeted to the integration branch before its base merges.
-6. Merge with the profile's method (`merge-pr.sh`). After merging a `per-issue` agent's PR,
-   archive that agent's session (archive procedure in `references/sessions.md`); a `standing`
-   session is archived only on rotation. Update the ledger (remove the item; adjust "ahead
-   by"). In the same turn, read the author's context and send it the merge notice
-   (`review-merge.md`, step 9).
+6. Merge with the profile's method (`merge-pr.sh`). In the same turn, read the author's
+   context and send it the merge notice (`review-merge.md`, step 9). Then, for a `per-issue`
+   agent told `Next: done`, archive its session (archive procedure in
+   `references/sessions.md`); a `standing` session is archived only on rotation. Update the
+   ledger (drop the item from "In progress"; adjust "ahead by"). The issue stays in its
+   `ROADMAP.md` group until the group is released.
 7. Check the unit's open release group and its safety ceiling. Group complete: go to step 6
    of this workflow for that group. Ceiling reached (default 2 weeks or 15 PRs): stop handing
    out feature issues for that unit; split the group and release what is complete and

@@ -182,10 +182,19 @@ has references/procedures/review-merge.md 'same turn as the merge' \
   || bad "review-merge step 9 lacks the same-turn Next message, get_usage or next-clear.sh"
 has references/procedures/review-merge.md 'reports "PR ready" again and waits again' \
   && ok "review-merge: after findings the agent fixes, reports and waits" || bad "review-merge: findings loop not stated"
+python3 -I - "$skill/references/workflow.md" <<'PY' \
+  && ok "workflow.md sends the merge notice before archiving" || bad "workflow.md archives before the merge notice"
+import sys
+s = open(sys.argv[1], encoding="utf-8").read().split("6. Merge with the profile's method", 1)[1].split("\n7. ", 1)[0]
+assert s.index("send it the merge notice") < s.index("archive its session")
+PY
+has references/procedures/review-merge.md 'keep the issue in its `ROADMAP.md` group, with `DONE ` first' \
+  && ok "review-merge: a merged issue stays in its group, DONE first" || bad "review-merge does not keep a merged issue in its group as DONE"
 has references/pitfalls.md 'Both sides waited after a merge' && ok "pitfalls record the post-merge stall" \
   || bad "pitfalls miss the post-merge stall"
 for phrase in 'continue without asking' 'Tell the agent nothing about the merge' 'Silence means' \
-              'next two or three' 'next one or two in order'; do
+              'next two or three' 'next one or two in order' \
+              'three at once' 'runs as its own session' 'remove the issue from `ROADMAP' 'remove the item'; do
   if grep -rqi -- "$phrase" "$plugin"; then bad "the kit still says \"$phrase\""; else ok "the kit no longer says \"$phrase\""; fi
 done
 has references/procedures/handover.md 'next-clear.sh" <session> --handover' \
@@ -292,6 +301,7 @@ r, b = fm("reviewer.md"), fm("oneoff-builder.md")
 assert "\nmodel:" not in r + b and "\neffort:" not in r + b  # inherit (#94)
 assert "tools: Read, Grep, Glob, Bash" in r and "disallowedTools: Edit, Write" in r
 assert "\ntools:" not in b
+assert "\ndisallowedTools: Monitor\n" in b and "\nmaxTurns: 200\n" in b  # no timers (#141)
 PY4
 # Same-session next issue (0.9.0): the strict conditions are stated where the coordinator and the agent read them.
 for f in references/procedures/review-merge.md references/templates/unit-brief.md; do

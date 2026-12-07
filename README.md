@@ -282,17 +282,22 @@ lane jobs; run it locally with the template path when a change touches `bootstra
 
 ## Changes
 
-- **Next release** (unreleased): a registered coordinator merges only with `merge-pr.sh` (#152).
-  The new PreToolUse hook `merge-guard.sh` denies `gh pr merge` in any form, `gh api` writes to
-  `pulls/<n>/merge` and GraphQL merge calls (also inside `bash -c`, `sh -c`, `eval`, `$(...)`),
-  `mcp__ccd_pr__set_auto_merge` unless `enabled` is false, and MCP `merge_pull_request` tools.
-  Quoted text and heredoc bodies are not denied. The shell reader is now shared with
-  `merge-reminder.sh` through `lib.sh`. Known gaps: a graphql mutation read from a file, a command
-  name from a variable or quoted apart, a script file other than `merge-pr.sh`, curl to the API,
-  `git push` to the base branch, `COORDINATOR_GH` or `--owner-approved` misuse, the web UI.
-  - **Upgrade (each machine; projects: nothing to do).** Update the plugin, then rotate running
-    coordinator sessions: they keep the old hooks until they restart. Way back: remove the
-    `merge-guard.sh` entry from both `hooks.json` files.
+- **Unreleased**
+  - `oneoff-builder` ends after its report (#141): `disallowedTools: Monitor` and `maxTurns: 200`
+    (a partial report, or one without PR link and SHA, means resume the builder, no review or
+    merge); no background commands or timers (a draft's dev server excepted), no waiting, no repeated report; local tests are the affected ones, CI runs the rest.
+  - A registered coordinator merges only with `merge-pr.sh` (#152). The PreToolUse hook
+    `merge-guard.sh` denies `gh pr merge` in any form, `gh api` writes to `pulls/<n>/merge` and
+    GraphQL merge calls (also inside `bash -c`, `sh -c`, `eval`, `$(...)` and a shell reading a
+    pipe), `mcp__ccd_pr__set_auto_merge` unless `enabled` is false, and MCP `merge_pull_request`
+    tools. Quoted text and heredoc bodies are not denied. The shell reader is now shared with
+    `merge-reminder.sh` through `lib.sh`. Known gaps: a graphql mutation read from a file, a
+    command name from a variable or quoted apart, `gh alias`, a script file other than
+    `merge-pr.sh`, curl to the API, `git push` to the base branch, `COORDINATOR_GH` or
+    `--owner-approved` misuse, the web UI; with neither jq nor python3 the hook cannot read its
+    input and allows. Way back: remove the `merge-guard.sh` entry from both `hooks.json` files.
+  - **Upgrade** (each machine): update the plugin, then rotate running coordinator sessions (they
+    keep the old hooks until they restart); projects: nothing to do.
 - **0.15.3** (2026-12-06): a patch release: UI drafts are reviewed live (#132, PR #133). The agent
   runs the draft on its worktree dev server with a fictional seeded account and ends with the
   buttons [Gửi ảnh] / [Duyệt]; screenshots are sent only on [Gửi ảnh] or when the owner is away.

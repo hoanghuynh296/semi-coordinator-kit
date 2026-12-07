@@ -33,8 +33,8 @@ Read before starting a stretch of work. Each entry: what went wrong, then the fi
    feature group, with a safety ceiling per unit; past it, no new features until the group is split
    or finished and verified.
 9. **No ordered backlog.** The next task lived in the coordinator's head, so agents idled and
-   the owner had to ask why. → `ROADMAP.md` lists the next issues per unit; hand out two or
-   three at once.
+   the owner had to ask why. → `ROADMAP.md` lists the next issues per unit; hand out one issue
+   per agent (`workflow.md` section 3).
 10. **Pushes onto a merged PR's branch.** Three times an agent added commits to a branch whose
     PR had already merged; the commits went nowhere. → Delete branches on merge (repo
     setting) and install the pre-push guard (`install-guards.sh`). That setting deleted `develop`
@@ -95,12 +95,11 @@ Read before starting a stretch of work. Each entry: what went wrong, then the fi
     session, and what it knew was lost before it wrote a handover. → The handover is written
     before the session's last PR merges.
 28. **Subagents inherit the coordinator's edit guard.** A coordinator gave writing work to a
-    subagent; the guard denied its edits too. → One-off work that writes files runs as its own session,
-    not as a subagent of the coordinator. When sessions cannot be started (Remote Control, a
-    terminal CLI coordinator), builder subagents write in their own worktree
+    subagent; the guard denied its edits too. → The delegation split (`sessions.md`) says which writing work
+    goes to a subagent and which to a session. Builder subagents write in their own worktree
     `<unit>/.claude/worktrees/builder-<name>/`, which the guard allows on Claude Code (since
-    #64); on Antigravity the coordinator re-registers with `--no-guard` before it starts them,
-    for that case only, and keeps writing no unit code itself. Check with one cheap write
+    #64); on Antigravity, only while sessions cannot be started, the coordinator re-registers
+    with `--no-guard` before it starts them, and keeps writing no unit code itself. Check with one cheap write
     before fanning out several agents (`token-economy.md`, rule 6).
 29. **A merging coordinator was archived with its PR.** The app binds every PR a session
     touches with `gh` (create, view, review, merge), not only PRs it creates; with the setting
