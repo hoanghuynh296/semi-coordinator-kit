@@ -16,13 +16,22 @@ The ledger is a private git repo. Its layout is the same for every project:
     MOVE.md                optional: steps to continue on another machine
 ```
 
-Where the ledger repo sits:
+Where the ledger repo sits: in the project folder, beside the unit repos (`multi-repo` and
+`single-repo` alike):
 
-- `multi-repo`: the ledger repo **is** the workspace root. Unit repos are cloned into
-  `products/<unit>/` and git-ignored by the ledger (`/*` ignored, then `COORDINATION.md` and
-  `coordination/` re-included).
-- `single-repo`: the ledger repo is a sibling folder of the project, named
-  `<repo>-coordination`.
+```text
+<project folder>/          a plain folder, not a git repo
+  <project>-coordination/  the ledger repo (single-repo: <repo>-coordination)
+  <repo>/                  one clone per repo
+```
+
+The table in `coordination/README.md` names each unit's folder from the ledger, in backticks
+(`../<repo>`). The SessionStart unit hint reads it: it fires in a checkout (or its
+`.claude/worktrees/<name>`) beside the one ledger that names it so, or that is named
+`<repo>-coordination`.
+
+An older `multi-repo` ledger that is itself the workspace root (units git-ignored in
+`products/<unit>/`, `init-ledger.sh --workspace`) keeps working; nothing has to move.
 
 ## One home per fact
 

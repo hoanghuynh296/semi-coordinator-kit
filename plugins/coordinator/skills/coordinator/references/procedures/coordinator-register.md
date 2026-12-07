@@ -11,8 +11,9 @@ Register this session as coordinator. Input: the ledger folder and, optionally, 
    bash "<plugin>/scripts/register.sh" "<session>" <ledger-dir> <unit-dir>... \
      --allow '<glob relative to a unit>' --allow '<glob>'
    ```
-   - One `<unit-dir>` per unit checkout. In a `multi-repo` workspace these are folders inside
-     the ledger dir (`products/<unit>`); the guard still treats them as units.
+   - One `<unit-dir>` per unit checkout: the repos beside the ledger in the project folder
+     (`<ledger-dir>/../<repo>`; `references/state-files.md`). In an older ledger that is the
+     workspace root they are inside it (`products/<unit>`); the guard still treats them as units.
    - `--allow` once per path the profile lets the coordinator edit inside units. Without any
      `--allow` the defaults apply: `docs/PLAN.md`, `docs/adr/*`, `docs/contracts/README.md`,
      `AGENTS.md`.

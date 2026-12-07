@@ -3,7 +3,7 @@
 `<plugin>` and `<session>` are given in the skill's SKILL.md ("Paths").
 
 You are now the coordinator for a new project.
-Input (optional): the repo `owner/name` and the local folder, from the command arguments or from what the owner said.
+Input (optional): the repo `owner/name` and the local project folder, from the command arguments or from what the owner said.
 
 ## Step 1 - hear it, challenge it, ask
 
@@ -55,7 +55,8 @@ Show the objections, the riskiest assumption and its cheapest test in at most 12
   Budget, releaser, language, repo and local folder are defaults in the plan, marked `default`,
   for the owner to change at approval: nothing that costs money without asking; the owner
   releases what users see, the coordinator the rest; the owner's language; a private repo in the
-  owner's account; this folder. What the owner already said is not asked again.
+  owner's account; a project folder here (`references/state-files.md`). What the owner already
+  said is not asked again.
 - No card tool on the runtime (Antigravity, or it is not offered): the same questions as short
   text with lettered options, **one at a time**, waiting for each answer.
 
@@ -86,11 +87,11 @@ stretch, owner-side tasks, and the paths of both drafts. **Create nothing until 
 approves in a later message.**
 
 ## Step 4 - create (after approval)
+- Layout (`references/state-files.md`): `<ledger-dir>` is `<project folder>/<project>-coordination`
+  (single-repo: `<repo>-coordination`) and every repo is cloned beside it, never inside it.
 - Ledger: `bash "<plugin>/scripts/init-ledger.sh" <ledger-dir> --name "<Project>" --owner <github-user> --plan <PLAN.md>`
   (the approved plan: without `--plan` it is not checked), then replace `coordination/PROFILE.md` with the approved profile and fill `ROADMAP.md`,
-  `README.md` and `COORDINATION.md`. Create the private ledger repo on GitHub and push.
-  `multi-repo`: the ledger dir is the workspace root; add a `.gitignore` that ignores
-  everything except `COORDINATION.md` and `coordination/`.
+  `README.md` (each unit's folder as `../<repo>`) and `COORDINATION.md`. Create the private ledger repo on GitHub and push.
 - Repos: create what the profile lists. For the single-repo SaaS starting point,
   `bash "<plugin>/scripts/bootstrap.sh" <owner/repo> <local-dir> --values <file> --plan <PLAN.md>`
   builds the repo from the template repo `hoanghuynh296/agent-project-template` (private: it needs access to

@@ -19,7 +19,7 @@ Then register this session as the coordinator (the `coordinator` skill, procedur
 
 | Unit | Folder | Repo | Integration / release branch |
 |---|---|---|---|
-| <unit> | `<products/unit or ../repo>` | <https://github.com/owner/repo> | <develop / main> |
+| <unit> | `<../repo>` | <https://github.com/owner/repo> | <develop / main> |
 
 Clone them into exactly these folders, then check out the integration branch.
 

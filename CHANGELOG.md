@@ -1,6 +1,16 @@
 # Changelog
 
 - **0.17.0** (not released yet):
+  - Project-folder layout (#145): a project folder holds the unit repos with the ledger repo
+    beside them (`references/state-files.md`, `kickoff`, `coordinator-register`). The
+    SessionStart unit hint now fires for a repo beside its ledger (and in its
+    `.claude/worktrees/<name>`) when the ledger names it `../<repo>` in `coordination/README.md`
+    or is named `<repo>-coordination`; `<ledger>/products/<unit>` keeps working. The
+    `semi-design` tool group also turns off `ui-kit@semi`. **Upgrade (each project):** nothing
+    has to move. A unit repo beside a ledger with another name: its row in
+    `coordination/README.md` names the folder `../<repo>`. Each unit without `semi-design` in
+    its Tools: re-run `install-guards.sh --tools "<unit's Tools>" <unit-dir>` and commit
+    `.claude/settings.json` and `.claude/lean-tools.lock.json` through a PR.
   - The change history moved from README "Changes" to `CHANGELOG.md`, entries unchanged (#147);
     older entries that say README "Changes" mean this file. **Upgrade:** none.
   - The profile holds choices only (#146). The `PROFILE.md` template says kit defaults apply and

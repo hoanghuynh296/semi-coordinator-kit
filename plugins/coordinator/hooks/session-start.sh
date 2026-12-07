@@ -5,8 +5,9 @@
 #   2. Not registered, but the working folder is a coordination ledger (or holds exactly one):
 #      a hint, so that the owner can simply start talking and the session takes up the
 #      coordinator role through the skill. Nothing is registered by the hook itself.
-#   3. Not registered, and the working folder is a unit checkout inside a ledger workspace
-#      (<ledger>/products/<unit>): a short reminder of how a unit agent works.
+#   3. Not registered, and the working folder is a unit checkout (or a worktree of it under
+#      .claude/worktrees/): a short reminder of how a unit agent works. Its ledger sits beside it
+#      in the project folder and names it, or holds it in the older <ledger>/products/<unit>.
 # Each of the three ends with one kit line (#54): the kit version this session runs, or, when a
 # newer one is installed for this runtime, that the session rotates at the next safe point. The
 # version is recorded per session (kit_running in lib.sh); kit-notice.sh compares it on later
@@ -95,9 +96,29 @@ This session is not registered as its coordinator yet. If the owner talks about 
   finish "$out"
 fi
 
-# 3. A unit checkout inside a ledger workspace: <ledger>/products/<unit>.
-parent="$(dirname "$cwd")"
+# 3. A unit checkout beside its ledger, or in the older layout <ledger>/products/<unit>.
+unit="$cwd"
+if [[ "$(dirname "$cwd")" == */.claude/worktrees ]]; then
+  unit="$(dirname "$(dirname "$(dirname "$cwd")")")"
+fi
+name="$(basename "$unit")"
+parent="$(dirname "$unit")"
+found=()
 if [[ "$(basename "$parent")" == "products" ]] && is_ledger "$(dirname "$parent")"; then
-  finish "This repo is a unit of a coordinated project (ledger: $(dirname "$parent")). If you are its agent: follow this repo's AGENTS.md; work arrives as issues with acceptance criteria; one issue, one branch from the integration branch, one PR; never merge your own PR; report to the coordinator only when the PR is ready or you are blocked. Report \"PR ready\" as soon as the PR is pushed and the local gate (lint and tests) is green; the FIRST line of that message starts with \"PR ready:\" (the coordinator's hook reacts only to that; use the phrase in no other message), then the head SHA and the CI state (pending, green or red); never wait for CI (a green run wakes nobody; the coordinator watches it), and end with Context: <k tokens>. One issue at a time: after \"PR ready\" wait for the coordinator's \"PR #<n> merged. Next: ...\" before starting anything new."
+  found=("$(dirname "$parent")")
+else
+  # A ledger beside the checkout is its ledger only when it names it: a folder may also hold
+  # repos of other work. Named by `../<repo>` in coordination/README.md, or <repo>-coordination.
+  for d in "$parent"/*/; do
+    d="${d%/}"
+    is_ledger "$d" || continue
+    if [[ "$(basename "$d")" == "$name-coordination" ]] \
+      || grep -qF "\`../$name\`" "$d/coordination/README.md" 2>/dev/null; then
+      found+=("$d")
+    fi
+  done
+fi
+if [[ ${#found[@]} -eq 1 ]]; then
+  finish "This repo is a unit of a coordinated project (ledger: ${found[0]}). If you are its agent: follow this repo's AGENTS.md; work arrives as issues with acceptance criteria; one issue, one branch from the integration branch, one PR; never merge your own PR; report to the coordinator only when the PR is ready or you are blocked. Report \"PR ready\" as soon as the PR is pushed and the local gate (lint and tests) is green; the FIRST line of that message starts with \"PR ready:\" (the coordinator's hook reacts only to that; use the phrase in no other message), then the head SHA and the CI state (pending, green or red); never wait for CI (a green run wakes nobody; the coordinator watches it), and end with Context: <k tokens>. One issue at a time: after \"PR ready\" wait for the coordinator's \"PR #<n> merged. Next: ...\" before starting anything new."
 fi
 silent

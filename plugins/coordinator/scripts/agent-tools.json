@@ -11,8 +11,8 @@
       "deny": ["mcp__Claude_Code_iOS_Simulator"]
     },
     "semi-design": {
-      "why": "Semi Design System skills (semi-ui, semi-check, ...), for UI units. Both plugin keys: the old marketplace and the shared one.",
-      "pluginsOff": ["semi-design@semi-marketplace", "design-system@semi"]
+      "why": "Semi Design System skills (semi-ui, semi-check, ...), for UI units. The plugin is ui-kit@semi; the two older keys stay for machines that still have them.",
+      "pluginsOff": ["semi-design@semi-marketplace", "design-system@semi", "ui-kit@semi"]
     },
     "chrome": {
       "why": "Claude in Chrome (the owner's real Chrome); agents use the built-in browser instead.",

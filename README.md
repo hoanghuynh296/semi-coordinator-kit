@@ -147,9 +147,8 @@ coordination/
   memory/                  portable copy of the coordinator's memory
 ```
 
-Each kind of fact has one home. History is git and merged PRs, never the ledger. In a
-multi-repo project the ledger repo is the workspace root and unit repos sit in `products/`
-(git-ignored); in a single-repo project it is a sibling folder `<repo>-coordination`.
+Each kind of fact has one home. History is git and merged PRs, never the ledger. A project
+folder holds the unit repos with the ledger repo beside them (`<project>-coordination`).
 
 ## Commands (optional shortcuts)
 
