@@ -1,6 +1,8 @@
 # Changelog
 
 - **0.17.0** (not released yet):
+  - The change history moved from README "Changes" to `CHANGELOG.md`, entries unchanged (#147);
+    older entries that say README "Changes" mean this file. **Upgrade:** none.
   - The profile holds choices only (#146). The `PROFILE.md` template says kit defaults apply and
     copies none of them. `ledger-lint.sh` no longer counts a `<...>` inside a longer code span or
     quoted text (`Context: <k tokens>`) as a field to fill; `<...>` alone or in plain text still is.
