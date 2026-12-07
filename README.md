@@ -284,7 +284,8 @@ lane jobs; run it locally with the template path when a change touches `bootstra
 
 ## Changes
 
-- **Unreleased**
+- **0.16.0** (2026-12-07): merges go through `merge-pr.sh` and need the Reviewer on every head,
+  guards are harder to switch off, and a coordinator costs less per turn.
   - Cheaper coordinator turns (#154). A registered coordinator's start-up read is fixed and short:
     `COORDINATION.md`, its handover note, `PROFILE.md` (the SessionStart hook says so; `ROADMAP.md`,
     `DECISIONS.md`, `README.md` only when a step needs them). Past soft, the rotation guard's line
@@ -292,8 +293,8 @@ lane jobs; run it locally with the template path when a change touches `bootstra
     1 h when the session writes 1-hour cache); a reminder, never a block. Agents put non-urgent
     notes into their next report instead of a message of their own. `token-report.py` prices from
     `process-report.py`'s one table (1-hour cache writes at 2x input) and reports `cost` and
-    `cw_1h` instead of the old `units` weights. **Upgrade:** none; existing ledgers' README read
-    order is overridden by the hook.
+    `cw_1h` instead of the old `units` weights. The hook overrides the read order in an existing
+    ledger's README.
   - `oneoff-builder` ends after its report (#141): `disallowedTools: Monitor` and `maxTurns: 200`
     (a partial report, or one without PR link and SHA, means resume the builder, no review or
     merge); no background commands or timers (a draft's dev server excepted), no waiting, no repeated report; local tests are the affected ones, CI runs the rest.
@@ -340,12 +341,29 @@ lane jobs; run it locally with the template path when a change touches `bootstra
   - The coordinator's default soft threshold is 250k, was 300k (#142); a profile's own number
     still wins. Past soft it is still only reminded, never blocked; hard (450k) is unchanged.
     Way back: revert.
-  - **Upgrade** (each machine): update the plugin. #142 (each ledger): a coordinator soft of 300k
-    in PROFILE Budgets becomes 250k unless the owner chose 300k. Then rotate running coordinator
-    sessions (they keep the old hooks until they restart). #149: PRs open before the
-    upgrade, and PRs merged before it, have no record, and records stay on the machine that ran
-    the Reviewer: run the Reviewer again on each open PR (and on the PRs of the next release),
-    or the owner merges the first release in the GitHub UI.
+  - `ledger-lint.sh` warns (exit 0) on `ROADMAP.md` release groups a status dashboard cannot read:
+    a heading not in the `#### Group <name> → vX.Y.Z (large|small)` shape, a group without a
+    numbered line, a numbered line not starting `owner/repo#N` or `#N` (#139, PR #140). Merged
+    issues stay in their group until its release.
+  - A unit's local gate may run tests in parallel; tests marked serial run after, never skipped
+    (#137, PR #138).
+  - Reference files no longer contradict each other: one issue per agent, writing work follows the
+    delegation split, the merge notice goes before the archive (#143, PR #155).
+  - **Upgrade to 0.16.0 (each machine, then each project; from 0.15.3).** In this order:
+    1. Each machine: `claude plugin marketplace update semi`. Antigravity: run
+       `bash plugins/coordinator/scripts/ag-install.sh`, then `ag-install.sh --check` must say `ok`.
+    2. Each ledger: a coordinator soft of 300k in `PROFILE.md` Budgets becomes 250k, unless the
+       owner chose 300k.
+    3. Each ledger: run `ledger-lint.sh` and reshape the `ROADMAP.md` release groups it warns about.
+    4. Rotate every running coordinator session: it keeps the old hooks until it restarts.
+    5. From then on a coordinator merges only with `merge-pr.sh`, and every PR needs a Reviewer
+       pass for its current head, whatever its size (size limits in a profile no longer apply).
+       Run the Reviewer on every PR that is already open.
+    6. First release after the upgrade: PRs merged before it have no record, and records stay on
+       the machine that ran the Reviewer. Run the Reviewer again on those merged PRs, or the owner
+       merges that release in the GitHub UI. On Antigravity no record is written, so the owner
+       always merges in the GitHub UI there.
+    7. Each project: set `Kit: 0.16.0` in `COORDINATION.md` (`audit.md` step 14).
 - **0.15.3** (2026-12-06): a patch release: UI drafts are reviewed live (#132, PR #133). The agent
   runs the draft on its worktree dev server with a fictional seeded account and ends with the
   buttons [Gửi ảnh] / [Duyệt]; screenshots are sent only on [Gửi ảnh] or when the owner is away.
