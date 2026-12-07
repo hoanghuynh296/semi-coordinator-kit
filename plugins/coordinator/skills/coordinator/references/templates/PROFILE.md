@@ -35,7 +35,8 @@ ending `Context: <k tokens>`. "PR ready" goes out on push (the first line of the
 tests) is green, with the head SHA and the CI state then (pending, green or red); agents never
 wait for CI. On every "PR ready" the coordinator starts a background CI watch
 (`scripts/ci-watch.sh`) and reviews in parallel; it merges only when CI is green on the
-reported head and the review passed. One issue, one full lifecycle: after "PR ready" the
+reported head and the review passed, except a repo on "Repos without PR CI" (`review-merge.md`
+step 2). One issue, one full lifecycle: after "PR ready" the
 agent waits; the coordinator hands out one issue at a time and, in the same turn as each
 merge, sends the author `PR #<n> merged. Next: <issue | handover | stand by | done>`.
 
@@ -53,6 +54,10 @@ merge, sends the author `PR #<n> merged. Next: <issue | handover | stand by | do
 ## 4. Flow
 
 - Integration branch: `<develop>`. Release branch: `<main>`. Merge method: <merge commit or squash>.
+- Repos without PR CI: none.
+  (Only the owner decides this line, logged in `DECISIONS.md`: repos whose gate has no CI, as
+  plain `owner/a, owner/b`. `merge-pr.sh` then merges them with no checks, and the coordinator
+  runs the full gate itself, `review-merge.md` step 2.)
 - Owner approves merges into: none.
   (Kit default `none`: the coordinator merges every PR on green CI and a passed review, and
   the owner approves releases only. Name branches, `main, develop`, only when the owner wants

@@ -10,7 +10,10 @@ Review and merge the named pull request. Read the unit's row and the
      CI again right before it merges; this view is for the review.)
    - Base is not the integration branch (a stacked PR) → `gh pr edit <n> --base <integration>`
      before merging anything under it.
-2. **Start the CI watch, in this turn.** Agents report "PR ready" on push, with the local gate
+2. **Start the CI watch, in this turn.** A repo on the profile's `Repos without PR CI:` line:
+   no CI watch; run the unit's full gate command from the Gate column, not the fast local gate,
+   on the head in a scratch worktree before merging (this replaces the CI part of the gate
+   below). Every other repo: agents report "PR ready" on push, with the local gate
    green, the head SHA and the CI state; they never wait for CI. A green CI run wakes nobody,
    so you own the wait. On every "PR ready" (the first and each one after fixes) start, with
    the Bash tool's `run_in_background`:
@@ -85,11 +88,12 @@ Review and merge the named pull request. Read the unit's row and the
    - `waiting` → it may merge, whatever the profile defers, with a "Verification debt" row in the same turn: What (what is not
      proven), Where (the PR), Verified by (the run, its price if paid, who can make it), Unit, Since
      (today), Waits on (as in the line). Never make the run yourself to avoid the row.
-6. **Merge** only when CI is green on the reported head (step 2) and the review passed
+6. **Merge** only when CI is green on the reported head (a listed repo: the full gate; step 2) and the review passed
    (steps 3 to 5), in one call:
    `bash "<plugin>/scripts/merge-pr.sh" <owner/repo> <n> <head sha> --session <session> --ledger <ledger> [--next "<text>"] [--per-issue "<author session name>" --repo-dir <local clone>]`
    It refuses (one line, no merge) when the PR is not open, the head is not the reviewed SHA, or
-   CI there is red, pending or has none, or when the base is a branch the profile's
+   CI there is red, pending or has none (except a repo on `Repos without PR CI:` with no workflow
+   run for that head: step 2; its first output line says `no CI (profile)`), or when the base is a branch the profile's
    `Owner approves merges into:` names (ask the owner once, then add `--owner-approved`; any
    other merge needs no owner question), or when no Reviewer pass is recorded for that exact
    head (the exemptions in step 4; refused → run the Reviewer on that head, or the owner merges

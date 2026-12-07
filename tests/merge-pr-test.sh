@@ -354,8 +354,8 @@ noci_case; noci_run
 expect "listed repo with no checks and no run merges" 0 "merged into develop (merge, abcdef1); no CI (profile); closed o/r#12"
 [[ "$(printf '%s\n' "$out" | head -n 1)" == *"no CI (profile)"* && "$(lines)" -le 6 ]] \
   && ok "no-CI merge: marked on line 1, at most 6 lines" || bad "no-CI merge output" "$out"
-noci_case; run o/r 7 abcdef1 --session $SID --ledger "$N" --per-issue "Agent: core #12" --repo-dir "$tmp/g/none"
-[[ "$(lines)" -le 6 ]] && ok "no-CI per-issue merge is at most 6 lines" || bad "no-CI per-issue lines" "$out"
+noci_case; run o/r 7 abcdef1 --session $SID --ledger "$N" --per-issue "Agent: core #12" --repo-dir "$tmp/g/repo"
+[[ $rc -eq 0 && "$out" == *"no CI (profile)"* && "$out" == *archive:* && "$(lines)" -le 6 ]] && ok "no-CI per-issue merge is at most 6 lines" || bad "no-CI per-issue lines" "$out"
 noci_case '- Repos without PR CI: o/a, O/R.'; noci_run
 expect "second item, other case, trailing period merges" 0 "no CI (profile)"
 noci_case; touch "$FAKE/state-fail"; noci_run

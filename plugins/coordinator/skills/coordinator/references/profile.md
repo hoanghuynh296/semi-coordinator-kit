@@ -42,7 +42,8 @@ In either mode an agent works one issue at a time through its full lifecycle: PR
 local gate green, "PR ready" (head SHA, CI state, ending `Context: <k tokens>`; never waiting
 for CI), review and CI fixes, then it waits for the coordinator's
 `PR #<n> merged. Next: <issue | handover | stand by | done>`. Never hand out a queue. The
-coordinator owns the CI wait: a background `scripts/ci-watch.sh` per "PR ready".
+coordinator owns the CI wait: a background `scripts/ci-watch.sh` per "PR ready" (none for a repo
+on "Repos without PR CI", section 4 below).
 
 In either mode sessions are top-level peers that report by message (`references/sessions.md`);
 this is not a profile choice.
@@ -124,6 +125,12 @@ None is mandatory. Add a role when its trigger is true; remove it when it stops 
   (an owner asked about every merge becomes a rubber stamp and a queue). A named branch makes
   `merge-pr.sh` refuse merges into it until the owner said yes (`--owner-approved`). The
   coordinator never asks the owner about a merge the line does not name.
+- **Repos without PR CI:** `- Repos without PR CI: none | owner/a, owner/b.`, that label at the
+  start of the line, plain `owner/repo` items. Only the owner decides it (a `DECISIONS.md` row).
+  `merge-pr.sh --ledger` merges a listed repo with no checks when GitHub has no workflow run for
+  the head; the coordinator then runs the unit's full gate command on the head instead of a CI
+  watch (`procedures/review-merge.md` step 2). A status-based CI outside GitHub Actions that has
+  not reported yet is not seen, so do not list such a repo.
 - **Cadence:** `milestone` (work is planned in milestones with exit criteria and closed with a
   demo) or `continuous` (an ordered backlog per unit; release when the gate and the owner say
   so). A project may use milestones for one unit and a continuous backlog for another.
