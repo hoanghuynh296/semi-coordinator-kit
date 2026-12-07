@@ -19,7 +19,8 @@ run() {
   else failn=$((failn+1)); printf 'FAIL got %s want %s: %s\n%s\n' "$got" "$2" "$1" "$out"; fi
 }
 bashj() { # <session> <command> [extra top-level JSON fields]
-  python3 -I -c 'import json,sys; d={"session_id":sys.argv[1],"cwd":"/tmp","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":sys.argv[2]}}; d.update(json.loads(sys.argv[3])); print(json.dumps(d))' "$1" "$2" "${3:-{\}}"; }
+  local extra='{}'; [[ $# -ge 3 ]] && extra="$3"
+  python3 -I -c 'import json,sys; d={"session_id":sys.argv[1],"cwd":"/tmp","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":sys.argv[2]}}; d.update(json.loads(sys.argv[3])); print(json.dumps(d))' "$1" "$2" "$extra"; }
 c() { run "$1" "$2" "$(bashj coord "$3")"; }
 mcp() { # <session> <tool> <input JSON>
   printf '{"session_id":"%s","hook_event_name":"PreToolUse","tool_name":"%s","tool_input":%s}' "$1" "$2" "$3"; }
