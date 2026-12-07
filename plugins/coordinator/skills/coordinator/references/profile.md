@@ -110,7 +110,7 @@ None is mandatory. Add a role when its trigger is true; remove it when it stops 
 |---|---|
 | Platform (sole owner of shared and root files: CI, build files, infra) | several units edit the same root files and their PRs conflict |
 | QA (acceptance tests from exit criteria, verdict on staging) | the product has user-facing flows, a staging environment, and milestones with exit criteria |
-| Reviewer (independent, read-only subagent) | always available; the profile lists the risk areas and size limits that make it mandatory |
+| Reviewer (independent, read-only subagent) | always: on every PR and every new head (`merge-pr.sh` merges only with its pass); the profile lists the risk areas that also need a spec review |
 | One-off builder (subagent with its own branch and PR) | the default for self-contained one-round work and for every brief while sessions cannot be started (delegation split in `references/sessions.md`; a unit may override it, Budgets) (on Claude Code the guard lets the builder write in its own worktree `<unit>/.claude/worktrees/builder-<name>/`; on Antigravity the coordinator registers with `--no-guard`) |
 
 ### 4. Flow
@@ -135,12 +135,10 @@ the test or CI job that checks it (see `packs/artifact-contracts.md`). Omit with
 
 ### 6. Review rules
 
-- Risk areas where the Reviewer is mandatory. Typical: auth, permissions, money, data
-  deletion, tenancy, secrets, contract changes, anything that controls hardware.
-- Size limits above which the Reviewer is mandatory. Default (large diffs are where a single reader misses bugs): over 400 changed lines or
-  over 25 hand-written files. Not counted: `CHANGELOG.md`, `VERSION`, `package*.json`,
-  lockfiles, `public/**` mirrors and `**/vendor/**`; the profile may add to that list. A
-  release PR is exempt when every feature PR in it passed review.
+- The Reviewer runs on every PR and every new head, whatever its size; no profile turns it off.
+- Risk areas (they also get a spec review before the work, `ticket.md`). Typical:
+  auth, permissions, money, data deletion, tenancy, secrets, contract changes, anything that
+  controls hardware.
 - Which checklists apply: always `review-checklist.md`, plus the packs the project uses.
 
 ### 7. Coordinator edit policy

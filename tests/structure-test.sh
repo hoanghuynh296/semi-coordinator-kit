@@ -321,9 +321,11 @@ for f in SKILL.md references/profile.md references/templates/PROFILE.md; do
   has "$f" '300k' && has "$f" '450k' && has "$f" '--role coordinator' && ok "$f gives the coordinator 300k / 450k" || bad "$f lacks the coordinator 300k / 450k"
 done
 ! grep -rq 'soft 400k, hard 700k' "$skill" && ok "no 400k / 700k coordinator default left" || bad "an old 700k coordinator default is left"
-for f in references/procedures/review-merge.md references/profile.md references/templates/PROFILE.md; do
-  has "$f" '400 changed lines' && has "$f" '25 hand-written files' && has "$f" '\*\*/vendor/\*\*' && has "$f" 'release PR is exempt' \
-    && ok "$f states the Reviewer size trigger" || bad "$f lacks the Reviewer size trigger"
+# #149: the Reviewer on every PR and every new head; no size threshold is left.
+for f in references/procedures/review-merge.md references/profile.md references/templates/PROFILE.md \
+         references/workflow.md references/token-economy.md; do
+  has "$f" 'every PR and every new head' && ! has "$f" '400 changed lines' && ! has "$f" '25 hand-written files' \
+    && ok "$f: Reviewer on every PR and every new head, no size trigger" || bad "$f keeps a Reviewer size trigger or lacks every PR and every new head"
 done
 for f in references/state-files.md references/procedures/review-merge.md; do
   has "$f" 'one ledger commit\|one commit' && ok "$f batches ledger commits per turn" || bad "$f lacks one ledger commit per turn"
@@ -353,7 +355,7 @@ has references/templates/COORDINATION.md 'Pending starts' && ok "COORDINATION te
   && ok "ops-brief template exists" || bad "ops-brief template missing"
 has references/templates/unit-brief.md 'Cross-lane mini-exception' && ok "unit-brief has the cross-lane mini-exception" || bad "unit-brief lacks the cross-lane mini-exception"
 for f in references/procedures/review-merge.md references/workflow.md; do
-  has "$f" 'fix commits' && has "$f" 'contract or migration PR first\|contract or' && ok "$f: Reviewer re-run on fix commits and the risk split" \
+  has "$f" '[Ff]ix commits' && has "$f" 'fix range' && has "$f" 'contract or migration PR first\|contract or' && ok "$f: Reviewer re-run on fix commits and the risk split" \
     || bad "$f lacks the fix-commit re-review / risk split rule"
 done
 has references/workflow.md 'waits on <project>#N' && has references/workflow.md 'self-report' \
@@ -377,10 +379,17 @@ else ok "no separate lint-before-commit step left"; fi
 has references/procedures/audit.md 'install-guards.sh' && ok "audit installs the missing pre-commit hook" \
   || bad "audit does not install the pre-commit hook"
 [[ -x "$plugin/scripts/ledger-commit.sh" ]] && ok "scripts/ledger-commit.sh exists" || bad "scripts/ledger-commit.sh missing"
-# Merge in one call (#49): review-merge uses merge-pr.sh and keeps the manual fallback; the
-# script keeps the merge contract.
-has references/procedures/review-merge.md 'merge-pr.sh' && has references/procedures/review-merge.md 'Fallback when the script cannot run' \
-  && ok "review-merge uses merge-pr.sh with the manual fallback" || bad "review-merge lacks merge-pr.sh or the fallback"
+# Merge in one call (#49): review-merge uses merge-pr.sh; #149: no merge by hand, no override of
+# the Reviewer's verdict, and the coordinator does not check fix commits instead of the Reviewer.
+rm_="references/procedures/review-merge.md"
+has "$rm_" 'merge-pr.sh' && has "$rm_" 'no merge by hand' && ! has "$rm_" 'Fallback when the script cannot run' \
+  && ! has "$rm_" 'gh pr merge <n>' && has "$rm_" 'No override' && ! has "$rm_" 'check them yourself' \
+  && ok "review-merge: merge-pr.sh only, no by-hand fallback, no override" || bad "review-merge keeps a by-hand merge, an override or the coordinator's fix check"
+has ../../agents/reviewer.md 'Head: <full head SHA you reviewed>' && has ../../agents/reviewer.md 'PR: <owner/repo>#<n>' \
+  && has ../../agents/reviewer.md 'the first three lines exactly' && ok "reviewer: output carries the PR and the full head" || bad "reviewer output lacks PR or Head"
+python3 -I -c 'import json,sys; h=json.load(open(sys.argv[1]))["hooks"]["SubagentStop"]; assert any("reviewer-verdict.sh" in x["command"] for e in h for x in e["hooks"])' \
+  "$plugin/hooks/hooks.json" && ok "hooks.json runs reviewer-verdict.sh on SubagentStop" || bad "reviewer-verdict.sh not on SubagentStop"
+grep -q 'no Reviewer record' "$skill/SKILL.md" && ok "SKILL lists the Antigravity verdict gap" || bad "SKILL lacks the Antigravity verdict gap"
 mp="$plugin/scripts/merge-pr.sh"
 [[ -x "$mp" ]] && ok "scripts/merge-pr.sh exists" || bad "scripts/merge-pr.sh missing"
 for word in '--delete-branch' '--match-head-commit' 'merged. Next:' 'pending_add' 'next_exempt'; do

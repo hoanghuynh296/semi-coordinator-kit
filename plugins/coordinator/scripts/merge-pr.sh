@@ -11,7 +11,11 @@
 #   1. refuses, with one line why and no merge (exit 1), when the PR is not open, its head is not
 #      <head sha> (full or a prefix of 7+), or CI on that head is red, pending or has no checks,
 #      or its base is a branch the profile's "Owner approves merges into:" line names (none, a
-#      <placeholder> or no line: no branch) and --owner-approved is not given
+#      <placeholder> or no line: no branch) and --owner-approved is not given; or, after those,
+#      when no readable Reviewer pass is recorded for that exact head (#149; written only by
+#      hooks/reviewer-verdict.sh; --owner-approved does not replace it). Exempt by content (step
+#      1b): a backmerge/* that adds nothing to the default branch, a release/* whose every commit
+#      is reviewed or a version bump; otherwise they need their own pass too
 #   2. `gh pr merge <N> --<method> --delete-branch --match-head-commit <sha>`; the method is
 #      --method, else the first word after "Merge method:" in <ledger>/coordination/PROFILE.md
 #      (squash or rebase; a <placeholder> is ignored), else merge
@@ -187,6 +191,137 @@ if [[ $owner_ok -eq 0 && " $owner_branches " == *" $base "* ]]; then
   echo "merge-pr: refused: merges into $base need the owner's approval (PROFILE.md \"Owner approves merges into:\"); ask once, then rerun with --owner-approved"
   exit 1
 fi
+
+# 1b. The Reviewer's pass for this exact head (#149), as the reviewer-verdict hook recorded it in
+# $COORD_HOME/verdicts/<owner>__<repo>__<n>__<head>. --owner-approved does not replace it.
+# Exempt by content, not by name: backmerge/* into the profile's integration branch when
+# compare <default>...<head> is identical or behind; release/* into the default branch when every
+# commit of compare <default>...<head> belongs to a merged PR with a pass, or to an exempt
+# backmerge PR, or changes only CHANGELOG.md, VERSION or the "version" field of package*.json.
+# Anything else, or a list that cannot be read or is cut off, needs the head's own pass.
+# Read into a variable, not a heredoc inside "$(...)": macOS bash 3.2 scans such a body for quotes.
+IFS= read -r -d '' VERDICT_PY <<'PY' || true
+import json, os, re, subprocess, sys
+gh, key, head, headref, vdir, prof, base, default = sys.argv[1:9]
+repo, num = key.rsplit("#", 1)
+low = repo.lower()
+def passed(n, sha):  # True, False (no pass), None (unreadable)
+    o, r = low.split("/", 1)
+    p = os.path.join(vdir, "%s__%s__%s__%s" % (o, r, n, sha.lower()))
+    if not os.path.lexists(p):
+        return False
+    try:
+        with open(p, encoding="utf-8") as f:
+            lines = [l.rstrip() for l in f.read().split("\n")]
+    except (OSError, ValueError):
+        return None
+    return lines[0] == "Verdict: APPROVE" and "head: " + sha.lower() in [l.lower() for l in lines]
+def api(path, *extra):
+    try:
+        p = subprocess.run([gh, "api", path] + list(extra), capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise LookupError(str(e))
+    if p.returncode != 0:
+        raise LookupError(((p.stderr or p.stdout).strip().splitlines() or ["gh api failed"])[-1])
+    try:
+        return json.loads(p.stdout)
+    except ValueError:
+        raise LookupError("not JSON")
+def integ():
+    try:
+        m = re.search(r"[Ii]ntegration branch:\**[ \t]*(.*)", open(prof, encoding="utf-8").read()) if prof else None
+    except OSError:
+        m = None
+    w = re.match(r"[^\s\x60\x22\x27*,;]+", m.group(1).lstrip(" \x60\x22\x27*")) if m else None
+    return w.group(0).rstrip(".") if w and not w.group(0).startswith("<") else ""
+behind = {}
+def behind_default(sha):
+    if sha not in behind:
+        behind[sha] = api("repos/%s/compare/%s...%s" % (repo, default, sha)).get("status") in ("identical", "behind")
+    return behind[sha]
+VERSION_LINE = re.compile(r"[+-]\s*\x22version\x22\s*:\s*\x22[^\x22]*\x22\s*,?\s*")
+def only_release_files(sha):
+    files = api("repos/%s/commits/%s" % (repo, sha)).get("files")
+    if not isinstance(files, list):
+        return False
+    for f in files:
+        name = os.path.basename(f.get("filename") or "")
+        if name in ("CHANGELOG.md", "VERSION"):
+            continue
+        if not re.fullmatch(r"package.*\.json", name) or f.get("status") != "modified" or not f.get("patch"):
+            return False
+        for l in f["patch"].split("\n"):
+            if l[:1] in ("+", "-") and l[:3] not in ("+++", "---") and not VERSION_LINE.fullmatch(l):
+                return False
+    return True
+def exempt():  # "" when exempt, else why not
+    if not headref.startswith(("backmerge/", "release/")):
+        return None
+    if not default:
+        return "default branch unknown"
+    if headref.startswith("backmerge/"):
+        b = integ()
+        if not b or base != b:
+            return "base %s is not the profile's integration branch %s" % (base, b or "(none, --ledger)")
+        return "" if behind_default(head) else "it has commits not on %s" % default
+    if base != default:
+        return "base %s is not the default branch %s" % (base, default)
+    c = api("repos/%s/compare/%s...%s" % (repo, default, head))
+    shas = [x.get("sha") or "" for x in c.get("commits") or []]
+    if int(c.get("total_commits") or 0) > len(shas):
+        return "the commit list is cut off at %d of %s" % (len(shas), c.get("total_commits"))
+    o, r = repo.split("/", 1)
+    prs = {}
+    for i in range(0, len(shas), 50):
+        part = shas[i:i + 50]
+        q = "query{repository(owner:%s,name:%s){%s}}" % (json.dumps(o), json.dumps(r), " ".join(
+            "c%d:object(oid:%s){... on Commit{associatedPullRequests(first:10){nodes{number state headRefName headRefOid baseRefName}}}}"
+            % (j, json.dumps(s)) for j, s in enumerate(part)))
+        data = api("graphql", "-f", "query=" + q)["data"]["repository"]
+        for j, s in enumerate(part):
+            prs[s] = ((data.get("c%d" % j) or {}).get("associatedPullRequests") or {}).get("nodes") or []
+    miss = []
+    for s in shas:
+        ok = False
+        for p in prs[s]:
+            if p.get("state") != "MERGED":
+                continue
+            if passed(p.get("number"), p.get("headRefOid") or "") is True:
+                ok = True
+            elif (p.get("headRefName") or "").startswith("backmerge/") and p.get("baseRefName") == integ() \
+                    and behind_default(p.get("headRefOid") or ""):
+                ok = True
+            if ok:
+                break
+        if not ok and not only_release_files(s):
+            miss.append(s[:7])
+    return "" if not miss else "commits without a reviewed PR: " + ", ".join(miss[:5]) + (" ..." if len(miss) > 5 else "")
+try:
+    why = exempt()
+except (LookupError, KeyError, TypeError, AttributeError) as e:
+    why = "cannot read its commits: %s" % e
+if why == "":
+    print("ok"); sys.exit()
+v = passed(num, head)
+if v is True:
+    print("ok"); sys.exit()
+if v is None:
+    print("refuse cannot read the Reviewer record for %s at %s" % (key, head[:7])); sys.exit()
+note = " (%s not exempt: %s)" % (headref, why) if why else ""
+try:
+    t, k, h, r = open(os.path.join(vdir, ".last-skip"), encoding="utf-8").readline().strip().split(" ", 3)
+    if k.lower() == key.lower() and h == head.lower():
+        note += "; the Reviewer's last output was skipped: " + r
+except (OSError, ValueError):
+    pass
+print("refuse no Reviewer pass recorded for %s at %s%s: run coordinator:reviewer on this head (or the owner merges in the GitHub UI)" % (key, head[:7], note))
+PY
+verdict="$(python3 -I -c "$VERDICT_PY" "$gh" "$key" "$head" "$headref" "$COORD_HOME/verdicts" "$prof" "$base" "$default")" || die "python3 failed"
+case "$verdict" in
+  ok) ;;
+  refuse\ *) echo "merge-pr: refused: ${verdict#refuse }"; exit 1 ;;
+  *) die "unexpected: $verdict" ;;
+esac
 
 # Record the PR as pending its Next (registered coordinator only) and print the line to send.
 reg_ok=0; [[ -n "$sid" ]] && registration_file "$sid" >/dev/null && reg_ok=1

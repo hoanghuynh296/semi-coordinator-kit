@@ -24,8 +24,8 @@ question, ask the owner once, then write the answer into the profile.
 
 Output contracts (ledger, `ledger-lint.sh`, issues, PRs, `PR ready:`, `Draft ready:`, `Context: <k tokens>`, `PR #<n> merged. Next: ...`, Reviewer verdicts) are identical; the hooks are not. On Antigravity (a release tag: `scripts/ag-install.sh`):
 
-- Silent: the merge reminder and the Next-sent note (the merge is recorded, the Stop guard blocks): send the Next unprompted (`review-merge.md` step 9).
-- No builder exemption in the edit guard (a builder needs `--no-guard`); no merge let-through in the rotation guard.
+- Silent: the merge reminder and the Next-sent note (the Stop guard still blocks): send the Next unprompted (`review-merge.md` step 9).
+- No builder exemption in the edit guard (a builder needs `--no-guard`), no merge let-through in the rotation guard, no Reviewer record (the owner merges in the UI).
 - `UNVERIFIED` whether PreInvocation hooks run (CI-watch reminder, rotation line): run `ci-watch.sh` on every `PR ready:`; measure per `coordinator-register.md` step 9.
 
 Primitives:
@@ -118,7 +118,7 @@ rebase, push, one line of output).
 3. **Review** (`review-merge.md`): on every "PR ready" start
    `bash "<plugin>/scripts/ci-watch.sh" <owner/repo> <N> <head sha>` with `run_in_background`
    in the same turn, and review in parallel. Merge only on CI green for the reported head, gate
-   evidence you checked yourself, diff in scope, Reviewer where the profile requires it, manual
+   evidence you checked yourself, diff in scope, the Reviewer's pass on that head, manual
    checks done or `UNVERIFIED`. In the same turn send the author its merge notice (step 9
    there); the Stop hook blocks your turn's end until it is sent.
 4. **Group and ceiling:** after each merge check whether the unit's open release group is
@@ -161,6 +161,6 @@ When the same problem shows twice, change the profile or add a guard; do not add
 
 `references/`: `principles.md`, `profile.md`, `workflow.md`, `sessions.md`, `roles.md`,
 `state-files.md`, `review-checklist.md`, `token-economy.md` (measured with `token-audit.md`),
-`pitfalls.md` (read before a stretch of work), `procedures/` (one per procedure above), `packs/` (the ones the profile lists), `templates/` (`PROFILE.md`,
+`pitfalls.md` (read before a stretch of work), `procedures/`, `packs/` (the ones the profile lists), `templates/` (`PROFILE.md`,
 `COORDINATION.md`, `ROADMAP.md`, `DECISIONS.md`, `README.md`, `handover.md`, `unit-brief.md`,
 `platform-brief.md`, `qa-brief.md`, `ops-brief.md`, `task-issue.md`).

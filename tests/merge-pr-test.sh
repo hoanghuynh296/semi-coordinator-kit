@@ -3,7 +3,8 @@
 # checks (no merge); merges with the right flags; closes linked issues off the default branch;
 # records the pending Next so the Stop guard holds (Claude Code and Antigravity payloads);
 # exempt heads; per-issue archive line and worktree removal; at most 6 lines; refuses a base the
-# profile's "Owner approves merges into:" names unless --owner-approved.
+# profile's "Owner approves merges into:" names unless --owner-approved; refuses without a
+# Reviewer pass for the exact head (#149), with the release/* and backmerge/* rules.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 plugin="$root/plugins/coordinator"
@@ -33,7 +34,9 @@ case "$1 $2" in
               touch "$F/merged" ;;
   "issue close") echo "$*" >>"$F/close.log" ;;
   "repo view") cat "$F/default" ;;
-  "pr list") echo "[]" ;;
+  "pr list") echo "$*" >>"$F/list.log"; if [[ -f "$F/list" ]]; then out "$F/list"; else echo "[]"; fi ;;
+  "api graphql") echo "$*" >>"$F/graphql.log"; out "$F/graphql" ;;
+  "api "*) f="$F/api/$(printf '%s' "$2" | tr '/.' '__')"; if [[ -f "$f" ]]; then out "$f"; else echo "HTTP 404" >&2; exit 1; fi ;;
 esac
 GH
 chmod +x "$tmp/gh"
@@ -43,10 +46,16 @@ SID=coord-sess-1
 mkdir -p "$COORDINATOR_HOME/sessions"; printf 'ledger=%s\nproject=%s\n' "$tmp/ledger" "$tmp" >"$COORDINATOR_HOME/sessions/$SID"
 SHA=abcdef1234567890abcdef1234567890abcdef12
 
-# case_ [head ref] [base] [state] [author]
+# verdict <owner/repo> <n> <sha> [first line]: the record the reviewer-verdict hook writes
+V="$COORDINATOR_HOME/verdicts"
+verdict() {
+  local r; r="$(printf '%s' "$1" | tr 'A-Z/' 'a-z_')"; r="${r/_/__}"; mkdir -p "$V"
+  printf '%s\nPR: %s#%s\nHead: %s\n' "${4:-Verdict: APPROVE}" "$1" "$2" "$3" >"$V/${r}__$2__$3"
+}
+# case_ [head ref] [base] [state] [author] [repo]: every case starts with a pass for o/r#7 at $SHA
 case_() {
   rm -rf "$tmp/f"; mkdir -p "$tmp/f"; export FAKE="$tmp/f"
-  rm -rf "$COORDINATOR_HOME/state"
+  rm -rf "$COORDINATOR_HOME/state" "$V"; verdict "${5:-o/r}" 7 "$SHA"
   printf '{"state":"%s","url":"https://github.com/%s/pull/7","headRefOid":"%s","headRefName":"%s","baseRefName":"%s","author":{"login":"%s"},"closingIssuesReferences":[{"number":12,"repository":{"name":"r","owner":{"login":"o"}}}]}' \
     "${3:-OPEN}" "${5:-o/r}" "$SHA" "${1:-feat/12-x}" "${2:-develop}" "${4:-agent-bot}" >"$FAKE/view"
   echo '[{"name":"tests","bucket":"pass"},{"name":"lint","bucket":"skipping"}]' >"$FAKE/checks"
@@ -141,13 +150,118 @@ expect "failed merge exits 3" 3 "merge failed: o/r#7 is OPEN: GraphQL: Head bran
 [[ -z "$(bash "$plugin/scripts/next-clear.sh" $SID --list)" ]] && ok "failed merge records nothing" || bad "failed merge records nothing"
 
 # Exempt heads and login
+mkdir -p "$tmp/rel/coordination"; echo "- Integration branch: \`develop\`. Release branch: main." >"$tmp/rel/coordination/PROFILE.md"
+SHA2=2222222222222222222222222222222222222222
 for h in release/v1.2.0 backmerge/main coordinator/ledger; do
-  case_ "$h"; run o/r 7 abcdef1 --session $SID
+  case_ "$h"
+  run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
   if [[ $rc -eq 0 && "$out" == *"no Next message: exempt head $h"* && -z "$(bash "$plugin/scripts/next-clear.sh" $SID --list)" ]]; then
     ok "exempt head $h: no pending Next"; else bad "exempt head $h" "$out"; fi
 done
 case_ feat/x develop OPEN owner-me; COORDINATOR_GH_LOGIN=owner-me run o/r 7 abcdef1 --session $SID
 expect "PR by COORDINATOR_GH_LOGIN is exempt" 0 "no Next message"
+
+# Reviewer verdict (#149): a pass recorded for this exact head, else no merge
+case_; rm -rf "$V"; run o/r 7 abcdef1 --session $SID
+expect "no record is refused" 1 "refused: no Reviewer pass recorded for o/r#7 at abcdef1"; nomerge "no record"
+[[ "$(lines)" == 1 ]] && ok "the verdict refusal is one line" || bad "the verdict refusal is one line" "$out"
+case_; verdict o/r 7 "$SHA" "Verdict: CHANGES REQUIRED"; run o/r 7 abcdef1 --session $SID
+expect "a failing record is refused" 1 "no Reviewer pass recorded"; nomerge "failing record"
+case_; rm -rf "$V"; verdict o/r 7 1111111111111111111111111111111111111111; run o/r 7 abcdef1 --session $SID
+expect "a record for an old head is refused" 1 "no Reviewer pass recorded for o/r#7 at abcdef1"; nomerge "old head"
+case_; printf 'Verdict: APPROVE\nHead: 1111111111111111111111111111111111111111\n' >"$V/o__r__7__$SHA"; run o/r 7 abcdef1 --session $SID
+expect "a record whose Head line is another sha is refused" 1 "no Reviewer pass"; nomerge "Head line mismatch"
+case_; verdict o/r 8 "$SHA"; rm -f "$V/o__r__7__$SHA"; run o/r 7 abcdef1 --session $SID
+expect "a pass for another PR number does not count" 1 "no Reviewer pass"; nomerge "other PR"
+if [[ "$(id -u)" != 0 ]]; then
+  case_; chmod 000 "$V/o__r__7__$SHA"; run o/r 7 abcdef1 --session $SID; chmod 600 "$V/o__r__7__$SHA"
+  expect "an unreadable record is refused" 1 "refused: cannot read the Reviewer record for o/r#7"; nomerge "unreadable"
+fi
+case_; rm -rf "$V"; mkdir -p "$tmp/ledger/coordination"; echo "- Owner approves merges into: develop." >"$tmp/ledger/coordination/PROFILE.md"
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/ledger" --owner-approved
+expect "--owner-approved does not replace a verdict" 1 "no Reviewer pass recorded"; nomerge "owner-approved without verdict"
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/ledger"
+expect "the owner refusal still comes first" 1 "need the owner's approval"
+case_; rm -rf "$V"; echo '[{"name":"tests","bucket":"fail"}]' >"$FAKE/checks"; run o/r 7 abcdef1 --session $SID
+expect "existing refusals are still reported without a record" 1 "refused: CI red"
+case_ coordinator/ledger; rm -rf "$V"; run o/r 7 abcdef1 --session $SID
+expect "coordinator/* needs a verdict" 1 "no Reviewer pass recorded"; nomerge "coordinator head"
+
+# Exemptions by content (#149). apif <api path> <json>: what the fake gh api returns.
+apif() { mkdir -p "$FAKE/api"; printf '%s' "$2" >"$FAKE/api/$(printf '%s' "$1" | tr '/.' '__')"; }
+cmp_() { apif "repos/o/r/compare/main...$1" "{\"status\":\"$2\",\"total_commits\":0,\"commits\":[]}"; }
+case_ backmerge/v1.2.0; rm -rf "$V"; cmp_ $SHA behind; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "backmerge/* behind the default branch needs no verdict" 0 "no Next message: exempt head backmerge/v1.2.0"
+case_ backmerge/v1.2.0; rm -rf "$V"; cmp_ $SHA identical; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "backmerge/* identical to the default branch needs no verdict" 0 "merged into develop"
+case_ backmerge/x; rm -rf "$V"; cmp_ $SHA diverged; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "a feature diff on backmerge/x needs a verdict" 1 "(backmerge/x not exempt: it has commits not on main)"; nomerge "backmerge feature diff"
+case_ backmerge/x main; rm -rf "$V"; cmp_ $SHA behind; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "backmerge/* into the default branch needs a verdict" 1 "base main is not the profile's integration branch develop"
+case_ backmerge/x; rm -rf "$V"; cmp_ $SHA behind; run o/r 7 abcdef1 --session $SID
+expect "backmerge/* without the profile needs a verdict" 1 "not the profile's integration branch (none, --ledger)"
+case_ backmerge/x; rm -rf "$V"; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "backmerge/*: an unreadable compare needs a verdict" 1 "not exempt: cannot read its commits: HTTP 404"; nomerge "backmerge compare error"
+case_ backmerge/x; cmp_ $SHA diverged; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "backmerge/* not exempt merges with its own pass" 0 "merged into develop"
+
+# release/*: every commit of compare main...<head> is reviewed, an exempt backmerge or a version bump
+C1=c111111111111111111111111111111111111111; C2=c222222222222222222222222222222222222222
+C3=c333333333333333333333333333333333333333; C4=c444444444444444444444444444444444444444
+SHA3=3333333333333333333333333333333333333333
+pr_() { printf '{"number":%s,"state":"%s","headRefName":"%s","headRefOid":"%s","baseRefName":"develop"}' "$@"; }
+# rel <commit:prs json>...: a release PR into main whose compare lists these commits
+rel() {
+  case_ release/v1.3.0 main; rm -rf "$V"; verdict o/r 5 $SHA2
+  local c="" g="" i=0 x
+  for x in "$@"; do
+    c+="${c:+,}{\"sha\":\"${x%%:*}\"}"; g+="${g:+,}\"c$i\":{\"associatedPullRequests\":{\"nodes\":[${x#*:}]}}"; i=$((i+1))
+  done
+  apif "repos/o/r/compare/main...$SHA" "{\"status\":\"ahead\",\"total_commits\":$#,\"commits\":[$c]}"
+  printf '{"data":{"repository":{%s}}}' "$g" >"$FAKE/graphql"
+}
+files_() { apif "repos/o/r/commits/$1" "{\"files\":[$2]}"; }
+BUMP='{"filename":"CHANGELOG.md","status":"modified","patch":"@@ -1 +1,2 @@\n+## 1.3.0"},{"filename":"VERSION","status":"modified"},{"filename":"app/package.json","status":"modified","patch":"@@ -2,3 +2,3 @@\n   \"name\": \"x\",\n-  \"version\": \"1.2.0\",\n+  \"version\": \"1.3.0\",\n   \"private\": true"}'
+rel "$C1:$(pr_ 5 MERGED feat/5-y $SHA2)" "$C2:$(pr_ 5 MERGED feat/5-y $SHA2),$(pr_ 4 CLOSED feat/4 $SHA3)" \
+    "$C3:$(pr_ 6 MERGED backmerge/v1.2.0 $SHA3)" "$C4:"
+cmp_ $SHA3 behind; files_ $C4 "$BUMP"
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: reviewed PRs, an exempt backmerge and a version-bump commit merge without a pass of its own" 0 "merged into main"
+grep -q "oid:\\\\\"$C1\\\\\"\|oid:\"$C1\"" "$FAKE/graphql.log" && ok "release: commits looked up by oid" || bad "graphql query" "$(cat "$FAKE/graphql.log")"
+rel "$C1:$(pr_ 5 MERGED feat/5-y $SHA2)" "$C2:$(pr_ 9 MERGED feat/9-z $SHA3)"; files_ $C2 '{"filename":"src/a.ts","status":"modified","patch":"+x"}'
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release with one unreviewed PR needs a verdict" 1 "(release/v1.3.0 not exempt: commits without a reviewed PR: c222222)"; nomerge "release unreviewed"
+rel "$C1:$(pr_ 5 MERGED feat/5-y $SHA2)" "$C4:"; files_ $C4 '{"filename":"src/hotfix.ts","status":"modified","patch":"+y"}'
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "a direct commit on a release branch needs a verdict" 1 "commits without a reviewed PR: c444444"; nomerge "direct commit"
+rel "$C4:"; files_ $C4 '{"filename":"package.json","status":"modified","patch":"@@ -5 +5 @@\n-  \"left-pad\": \"1.0.0\"\n+  \"left-pad\": \"9.9.9\""}'
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: a package.json change other than version needs a verdict" 1 "commits without a reviewed PR: c444444"
+rel "$C4:"; files_ $C4 '{"filename":"package-lock.json","status":"modified","patch":"-a\n+b"}'
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: a lockfile change needs a verdict" 1 "commits without a reviewed PR: c444444"
+rel "$C3:$(pr_ 6 MERGED backmerge/v1.2.0 $SHA3)"; cmp_ $SHA3 diverged; files_ $C3 '{"filename":"src/a.ts","status":"modified","patch":"+z"}'
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: a backmerge PR with its own changes needs a verdict" 1 "commits without a reviewed PR: c333333"
+rel "$C1:$(pr_ 5 MERGED feat/5-y $SHA2)"; apif "repos/o/r/compare/main...$SHA" "{\"status\":\"ahead\",\"total_commits\":300,\"commits\":[{\"sha\":\"$C1\"}]}"
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: a cut-off compare needs a verdict" 1 "not exempt: the commit list is cut off at 1 of 300"; nomerge "cut off"
+rel "$C1:"; rm -f "$FAKE/api/"*compare*; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: an unreadable compare needs a verdict" 1 "not exempt: cannot read its commits: HTTP 404"
+rel "$C1:$(pr_ 5 MERGED feat/5-y $SHA2)"; echo "ERR GraphQL: rate limited" >"$FAKE/graphql"; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release: an unreadable PR lookup needs a verdict" 1 "cannot read its commits: GraphQL: rate limited"
+rel "$C1:$(pr_ 5 MERGED feat/5-y $SHA2)"; sed -i.bak 's/"baseRefName":"main"/"baseRefName":"develop"/' "$FAKE/view"; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release/* not into the default branch needs a verdict" 1 "base develop is not the default branch main"
+rel "$C4:"; files_ $C4 '{"filename":"src/x.ts","status":"modified","patch":"+q"}'; verdict o/r 7 "$SHA"
+run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
+expect "release not exempt merges with its own pass" 0 "merged into main"
+
+# A skipped Reviewer output is shown when it names this PR and head
+case_; rm -rf "$V"; mkdir -p "$V"; echo "2026-12-07T00:00:00Z o/r#7 $SHA first line is 'Verdict: APPROVE | x', not Verdict: APPROVE" >"$V/.last-skip"
+run o/r 7 abcdef1 --session $SID
+expect "a matching skip reason is shown" 1 "; the Reviewer's last output was skipped: first line is"
+echo "2026-12-07T00:00:00Z o/r#8 $SHA no Head" >"$V/.last-skip"; run o/r 7 abcdef1 --session $SID
+[[ "$out" != *skipped* ]] && ok "a skip for another PR is not shown" || bad "skip for another PR shown" "$out"
 
 # Session: missing or unregistered → warning, merge still reported
 case_; run o/r 7 abcdef1

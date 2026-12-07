@@ -48,9 +48,9 @@ first measured project (one release, 13 builders, 13 reviews, one coordinator):
    agent, not hand edits.
 8. **Tier and effort per task.** The coordinator picks them from the task and writes the issue's
    `Run:` line (`references/roles.md`, "Model and effort").
-9. **Review where it pays.** The independent Reviewer stays mandatory where the profile says
-   so. A small fix commit after review is checked by the coordinator from its diff (and the
-   CI) unless it touches a risk area; then the Reviewer re-reviews only that range.
+9. **Review every head, cheaply after the first.** The independent Reviewer runs on every PR
+   and every new head (`merge-pr.sh` needs its pass for that head). A fix round re-reviews only
+   the fix range, with the earlier findings, and may use a lower tier.
 10. **Rotate before it gets expensive.** The coordinator's context is re-read on every call, so
     it rotates at its soft threshold (handover), not when it is full. For a coordinator, soft =
     rotate at the next owner desktop turn; hard = rotate in this turn (the rotation guard hook

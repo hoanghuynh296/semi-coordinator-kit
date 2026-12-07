@@ -114,6 +114,17 @@
           }
         ]
       }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/reviewer-verdict.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }
