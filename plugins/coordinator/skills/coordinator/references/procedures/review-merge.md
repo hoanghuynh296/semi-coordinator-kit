@@ -38,27 +38,29 @@ Review and merge the named pull request. Read the unit's row and the
    in the run, not only the check colour.
 3. **Scope.** The diff stays inside the unit's ownership and the issue's scope. Otherwise
    send it back.
-4. **Reviewer.** Mandatory when the diff touches a risk area or exceeds the size limit in the
-   profile (default: over 400 changed lines or over 25 hand-written files, not counting
-   `CHANGELOG.md`, `VERSION`, `package*.json`, lockfiles, `public/**` mirrors, `**/vendor/**`
-   and the profile's additions to that list). A release PR is exempt from the size limit when
-   every feature PR in it passed review. Spawn `coordinator:reviewer` with the repo, PR number, issue link, risk area and
-   the packs that apply, passing model and effort (`references/roles.md`, "Model and effort"). Otherwise review the diff yourself against
-   `references/review-checklist.md` plus the profile's packs.
+4. **Reviewer, on every PR and every new head** (#149; no size threshold). Spawn
+   `coordinator:reviewer` with the repo, PR number, head SHA, issue link, risk area and the
+   packs that apply, passing model and effort (`references/roles.md`, "Model and effort"). Its
+   `Verdict: APPROVE` for that head is the merge record: the SubagentStop hook writes it, never
+   you, and `merge-pr.sh` (step 6) merges nothing without it. A fix round (new head) gets the
+   Reviewer again on the fix range `<old head>..<new head>` with the earlier findings; it may use
+   a lower tier. Release PRs (`release/*`) and back-merges (`backmerge/*`) need no run of their
+   own: `merge-pr.sh` checks a release against the PRs it ships.
    - Blocking findings → one batched message to the agent (with a red CI's failures, if the
      watch has ended red); stop until it reports again. It fixes them on the same branch,
      reports "PR ready" again and waits again; review that report from step 1 and start a new
      CI watch for the new head (step 2).
+   - The author may answer, with a reason, that a finding lies outside the issue's scope: run the
+     Reviewer again with that answer; its new verdict is the record. No override, by you or by
+     `--owner-approved`; the owner can always merge in the GitHub UI.
    - A subagent's PR (delegation split, `references/sessions.md`): resume the same
      `oneoff-builder` with the findings while it still exists (Claude Code `SendMessage` to its
      agent id; Antigravity `send_message`); otherwise a fresh one gets the PR link and the
      findings only. A builder that reports `blocked: needs a session`: start a session for the
      issue with its PR link (same branch).
-   - Fix commits in a risk area: run the Reviewer again on the fix commits before merging.
-   - Fix commits outside a risk area: check them yourself from the diff of the fix range and the
-     CI; no second Reviewer run (`references/token-economy.md`, rule 9). A re-review, when
-     needed, covers only the fix range and may use a lower tier.
-   - Above the Reviewer line threshold in a risk area, send the work back to be split: the
+   - Fix commits: the Reviewer again on the fix range, as above (`references/token-economy.md`,
+     rule 9).
+   - A risk-area PR over the split limit (`ticket.md`): send the work back to be split: the
      contract or migration PR first, then the logic, then the UI.
    - A cross-lane mini-exception (a small change in another lane's file) is allowed only if the
      issue names it; the Reviewer checks it.
@@ -86,7 +88,10 @@ Review and merge the named pull request. Read the unit's row and the
    It refuses (one line, no merge) when the PR is not open, the head is not the reviewed SHA, or
    CI there is red, pending or has none, or when the base is a branch the profile's
    `Owner approves merges into:` names (ask the owner once, then add `--owner-approved`; any
-   other merge needs no owner question). Otherwise it merges with the profile's method,
+   other merge needs no owner question), or when no Reviewer pass is recorded for that exact
+   head (a `release/*` head: for every PR merged into the profile's integration branch since the
+   last tag; refused → run the Reviewer on what it names, or the owner merges in the GitHub UI).
+   Records live on this machine only. Otherwise it merges with the profile's method,
    `--delete-branch` and `--match-head-commit`, closes the linked issues when the base is not the
    default branch (`closingIssuesReferences` is empty there, so it also reads `Closes` / `Fixes` /
    `Resolves #N` from the PR body, outside code), records the PR as pending its Next (so the Stop guard holds the turn on both
@@ -94,11 +99,9 @@ Review and merge the named pull request. Read the unit's row and the
    worktree as below. It prints at most 6 lines, among them the exact
    `PR #<n> merged. Next: <text>` to send in step 9 (`--next`, default `done`): decide the Next
    first. `merge state unknown` (exit 4): check the PR with `gh pr view`; the pending Next is
-   recorded anyway. It does not touch the ledger (step 7). Fallback when the script cannot run, by hand:
-   `gh pr merge <n> --repo <repo> --merge --delete-branch --match-head-commit <head sha>`
-   (or `--squash`). Pass a literal PR number; `--match-head-commit` refuses the merge if the
-   head moved after what you reviewed. With `--auto` the merge may only be queued: the hook records the PR only once it
-   is MERGED, so see step 9.
+   recorded anyway. It does not touch the ledger (step 7). It cannot run → no merge by hand:
+   tell the owner, who can merge in the GitHub UI. A merge queued with `--auto` (the owner's)
+   is recorded only once it is MERGED, so see step 9.
    - **Close the linked issue** (`merge-pr.sh` does it). "Closes #N" fires only when a PR merges into the default
      branch (and `closingIssuesReferences` is empty off it), so after merging into an integration branch other than it (`develop`) run
      `gh issue close <N> --repo <repo> --comment "Merged in #<n>"`. Release PRs

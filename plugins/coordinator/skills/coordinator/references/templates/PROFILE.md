@@ -47,7 +47,7 @@ merge, sends the author `PR #<n> merged. Next: <issue | handover | stand by | do
 | Coordinator | yes | session "Coordinator: {{PROJECT_NAME}}" |
 | Platform | <yes or no> | <unit and what it owns, or why not needed> |
 | QA | <yes or no> | <per milestone, or why not needed> |
-| Reviewer | yes | subagent `coordinator:reviewer`; mandatory for the risk areas in section 6 |
+| Reviewer | yes | subagent `coordinator:reviewer` on every PR and every new head; `merge-pr.sh` needs its pass |
 | One-off builder | yes | subagent `coordinator:oneoff-builder` per the kit's delegation split (`references/sessions.md`): self-contained one-round work outside the risk areas; every brief while sessions cannot be started |
 
 ## 4. Flow
@@ -80,10 +80,9 @@ merge, sends the author `PR #<n> merged. Next: <issue | handover | stand by | do
 
 ## 6. Review
 
-- Reviewer mandatory for: <risk areas, e.g. auth, money, contract or lock changes, hardware control>.
-- Reviewer mandatory above: 400 changed lines or 25 hand-written files <defaults>. Not counted:
-  `CHANGELOG.md`, `VERSION`, `package*.json`, lockfiles, `public/**` mirrors, `**/vendor/**`
-  <, plus: ...>. A release PR is exempt when every feature PR in it passed review.
+- Reviewer: on every PR and every new head (kit default, not turned off here).
+- Reviewer mandatory for: <risk areas, e.g. auth, money, contract or lock changes, hardware control>
+  (these also get a spec review).
 - Checklists: core + packs <list: saas-multitenant, artifact-contracts, ui-product>.
 - Manual checks the gate does not cover: <e.g. browser pass per release by the coordinator>.
 
@@ -106,7 +105,7 @@ Everything else goes through an issue for the owning unit.
 - Run limits: <none | <unit>: at least <tier> | <unit>: Antigravity not used>. The coordinator
   picks tier and effort per task (`references/roles.md`, "Model and effort") within them.
 - Delegation: <the kit's default split | <unit>: sessions only | <unit>: subagent for <kinds>>.
-- Reports: at most <6> lines. Reviewer: at most 15 lines.
+- Reports: at most <6> lines. Reviewer: at most 17 lines.
 - `COORDINATION.md`: at most <80> lines.
 - No ack-only or status-ping messages. One batched message per agent per round. The merge
   notice is not a ping: it is the only thing that starts an agent's next step.

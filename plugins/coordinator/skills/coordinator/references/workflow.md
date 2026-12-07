@@ -74,9 +74,10 @@ until it has.
    issue, note it in the unit's row and send `Next: build #<n> (same session)`. That is the
    same issue's build phase, not a next issue, so the same-session conditions do not apply.
 2. Diff inside the unit's ownership and the issue's scope.
-3. Reviewer subagent when the profile's risk areas or size limits say so. Re-run it on fix
-   commits in a risk area. Above the line threshold in a risk area, split the work: contract or
-   migration PR first, then logic, then UI.
+3. Reviewer subagent on every PR and every new head; its pass for that head is the record
+   `merge-pr.sh` needs. Re-run it on fix commits (the fix range, a lower tier allowed). A
+   risk-area PR over the split limit: split the work, contract or migration PR first, then
+   logic, then UI.
 4. Manual checks the gate cannot do (per the profile: a browser pass, a run on real hardware).
    If a manual check is skipped, the merge note says `UNVERIFIED: <what>` and the item goes on
    the verification debt list in `ROADMAP.md`.

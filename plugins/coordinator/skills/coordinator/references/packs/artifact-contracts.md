@@ -63,5 +63,5 @@ implementation), it keeps reference ("golden") tests against the real thing:
 ## Usual profile choices
 
 `multi-repo`; one unit per repo; coordinator releases producers, the owner releases what users
-see; `continuous` cadence with a release per unit; the Reviewer mandatory on contract and lock
+see; `continuous` cadence with a release per unit; this pack named to the Reviewer on contract and lock
 changes.
