@@ -44,8 +44,11 @@ Review and merge the named pull request. Read the unit's row and the
    `Verdict: APPROVE` for that head is the merge record: the SubagentStop hook writes it, never
    you, and `merge-pr.sh` (step 6) merges nothing without it. A fix round (new head) gets the
    Reviewer again on the fix range `<old head>..<new head>` with the earlier findings; it may use
-   a lower tier. Release PRs (`release/*`) and back-merges (`backmerge/*`) need no run of their
-   own: `merge-pr.sh` checks a release against the PRs it ships.
+   a lower tier. A back-merge (`backmerge/*` into the integration branch, adding nothing to the
+   default branch) and a release (`release/*` into the default branch whose every commit is a
+   reviewed PR, an exempt back-merge or a version bump in `CHANGELOG.md`, `VERSION` or the
+   `version` of `package*.json`) need no run of their own; `merge-pr.sh` checks that by content
+   and otherwise asks for the Reviewer on their head too.
    - Blocking findings → one batched message to the agent (with a red CI's failures, if the
      watch has ended red); stop until it reports again. It fixes them on the same branch,
      reports "PR ready" again and waits again; review that report from step 1 and start a new
@@ -89,9 +92,9 @@ Review and merge the named pull request. Read the unit's row and the
    CI there is red, pending or has none, or when the base is a branch the profile's
    `Owner approves merges into:` names (ask the owner once, then add `--owner-approved`; any
    other merge needs no owner question), or when no Reviewer pass is recorded for that exact
-   head (a `release/*` head: for every PR merged into the profile's integration branch since the
-   last tag; refused → run the Reviewer on what it names, or the owner merges in the GitHub UI).
-   Records live on this machine only. Otherwise it merges with the profile's method,
+   head (the exemptions in step 4; refused → run the Reviewer on that head, or the owner merges
+   in the GitHub UI; a skipped Reviewer output for that head is named). Records live on this
+   machine only. Otherwise it merges with the profile's method,
    `--delete-branch` and `--match-head-commit`, closes the linked issues when the base is not the
    default branch (`closingIssuesReferences` is empty there, so it also reads `Closes` / `Fixes` /
    `Resolves #N` from the PR body, outside code), records the PR as pending its Next (so the Stop guard holds the turn on both

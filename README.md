@@ -186,7 +186,7 @@ files, review checklist, pitfalls, packs, templates) and two agents: `coordinato
 | Report guard (agent-side Stop hook; Antigravity: Stop via `ag-chain.sh`) | an agent ending its turn while its branch's open PR head was never reported. On in a unit clone after `install-guards.sh --agent <project>` (`git config coordinator.reportTo "Coordinator: <project>"`), and only in an agent session of that coordinator: a user message of the transcript (never a CLAUDE.md / AGENTS.md attachment or a tool result) holds the brief's line `Your coordinator is the session **Coordinator: <project>**`, or the session has sent a report. Never in a registered coordinator, never on `main`, `master`, `develop`, `release/*`, `backmerge/*` or the clone's `coordinator.protectedBranches`. When `gh` finds an open PR for the branch (10 s deadline) and no message of this session covers its head, the stop is blocked: send `PR ready: #<n> <head>, CI <state>` to the coordinator and post it as a PR comment. Covered: a `PR ready:` naming the head SHA, or a `blocked:` / `Draft ready:` / `handover` report sent while that head was the pushed one (`report-sent.sh`, PostToolUse on `SendMessage` / `send_message`, records each report with the pushed head). No gh call once the last report names the local HEAD and it is pushed. At most 3 blocks per turn; fails open (no gh, gh error or timeout, no transcript); `COORDINATOR_REPORT_GUARD=off` switches it off |
 | Stall notice (`stall-notice.sh` on UserPromptSubmit; Antigravity PreInvocation via `ag-chain.sh`) | a unit worker that stalled with work not on the remote and nobody noticing. In a registered coordinator with unit dirs, at most every 15 minutes (`COORDINATOR_STALL_EVERY`), it runs `scripts/stall-check.sh --quiet --ledger <ledger>` over them (8 s deadline) and passes on its lines: `ASK` (send the worker ONE message) and, 30 minutes after an unanswered ask, `OWNER` (one Owner queue line). Local git and the reports `report-sent.sh` records (now with the worktree); no network; silent otherwise; fails open; `COORDINATOR_STALL_CHECK=off` switches it off |
 | Kit notice (SessionStart line; `kit-notice.sh` on UserPromptSubmit, Antigravity PreInvocation via `ag-chain.sh`) | a session running an older kit than the one installed for its runtime. SessionStart ends its message with `Coordinator kit <v>.` and records the version the session runs (Claude Code: `CLAUDE_PLUGIN_ROOT`; Antigravity: the first start, since `ag-install.sh` rewrites the manifest in place). When Claude Code's `installed_plugins.json` or Antigravity's plugin link holds a newer one: `Coordinator kit <v> runs here; <new> is installed: rotate this session at the next safe point (...)`, once per newer version, at a start, resume, compaction or owner turn. No network; silent in sessions SessionStart does not speak to; fails open |
-| Reviewer verdict (SubagentStop hook, Claude Code only) | a merge without an independent review: `reviewer-verdict.sh` stores a `coordinator:reviewer` `Verdict: APPROVE` for the exact `PR:` and `Head:` it names, in `~/.claude/coordinator/verdicts/`; `merge-pr.sh` refuses without one (release and back-merge rules in the script). Nothing else writes a record; Antigravity has none, so its owner merges in the GitHub UI |
+| Reviewer verdict (SubagentStop hook, Claude Code only) | a merge without an independent review: `reviewer-verdict.sh` stores a `coordinator:reviewer` `Verdict: APPROVE` for the exact `PR:` and `Head:` it names, in `~/.claude/coordinator/verdicts/`, read from its `SubagentHandback` in a registered coordinator session; `merge-pr.sh` refuses without one (back-merges and releases exempt by content). Nothing else writes a record; Antigravity has none, so its owner merges in the GitHub UI |
 | `scripts/ledger-lint.sh <ledger>` | a ledger out of shape: missing files, over the size budget, session ids or home paths, decision ids cited but not defined, leftover placeholders. Warns on a stale date, on history in the live ledger, on an undated delegation |
 | `scripts/pre-push-guard.sh` (git pre-push hook) | pushing to a branch whose pull request is already merged or closed; optional local protection of release branches |
 | `scripts/install-guards.sh [--settings] [--tools "<groups>"] [--agent <project>] <repo>...` | installs the pre-push guard in each clone; `--agent` turns on the report guard; `--settings` turns on delete-branch-on-merge on GitHub; `--tools` merges the lean agent tool set (every optional group of `scripts/agent-tools.json` not listed is turned off) into the repo's `.claude/settings.json` |
@@ -299,17 +299,25 @@ lane jobs; run it locally with the template path when a change touches `bootstra
     `--owner-approved` misuse, the web UI; with neither jq nor python3 the hook cannot read its
     input and allows. Way back: remove the `merge-guard.sh` entry from both `hooks.json` files.
   - The Reviewer on every PR and every new head; `merge-pr.sh` refuses without its pass (#149).
-    The SubagentStop hook `reviewer-verdict.sh` writes the record, never the coordinator: only
-    for agent type `coordinator:reviewer` whose output starts `Verdict: APPROVE` with a `PR:` and
-    a full `Head:` line, to `~/.claude/coordinator/verdicts/<owner>__<repo>__<n>__<head>`. A new
-    head has no record; `--owner-approved` does not replace one. Exempt: `backmerge/*`; a
-    `release/*` head needs a pass for every PR merged into the profile's integration branch since
-    the last tag (all of them with no tag), and refuses when that list cannot be read, is cut off
-    or is empty. Review size thresholds, the by-hand `gh pr merge` fallback and the coordinator's
-    own check of fix commits are gone; a fix round re-reviews the fix range, a lower tier
-    allowed. The author may answer an out-of-scope finding with a reason; the Reviewer runs again.
-    Known gap: Antigravity has no SubagentStop, so no record and `merge-pr.sh` refuses there: the
-    owner merges in the GitHub UI. Way back: revert; verdict files are left and are harmless.
+    The SubagentStop hook `reviewer-verdict.sh` writes the record, never the coordinator: only in
+    a registered coordinator session, for agent type `coordinator:reviewer`, from the message of
+    its last `SubagentHandback` call in `agent_transcript_path` (Claude Code sends no
+    `last_assistant_message`; that field, then the last assistant text, are the fallbacks; tool
+    results never count), when it starts `Verdict: APPROVE` (fences and bold ignored) with one
+    `PR:` and one full `Head:` line, to `~/.claude/coordinator/verdicts/<owner>__<repo>__<n>__<head>`.
+    A skipped output leaves a reason line, naming PR and head, that `merge-pr.sh` prints. A new
+    head has no record; `--owner-approved` does not replace one. Exempt by content only: a
+    `backmerge/*` into the integration branch whose compare with the default branch is
+    `identical` or `behind`; a `release/*` into the default branch whose every commit (compare
+    with the default branch, at most 250) belongs to a merged PR with a pass, an exempt
+    back-merge, or changes only `CHANGELOG.md`, `VERSION` or the `version` field of
+    `package*.json`. Otherwise, or when that cannot be read, they need their own pass. Review size
+    thresholds, the by-hand `gh pr merge` fallback and the coordinator's own check of fix commits
+    are gone; a fix round re-reviews the fix range, a lower tier allowed. The author may answer an
+    out-of-scope finding with a reason; the Reviewer runs again. Known gaps: Antigravity has no
+    SubagentStop, so no record and `merge-pr.sh` refuses there (the owner merges in the GitHub
+    UI); any session can write a record file with a shell command. Way back: revert; verdict files
+    are left and are harmless.
   - **Upgrade** (each machine): update the plugin, then rotate running coordinator sessions (they
     keep the old hooks until they restart); projects: nothing to do. #149: PRs open before the
     upgrade, and PRs merged before it, have no record, and records stay on the machine that ran
