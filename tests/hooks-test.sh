@@ -5,7 +5,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 hooks="$root/plugins/coordinator/hooks"
-tmp="$root/tests/.work"; rm -rf "$tmp"; mkdir -p "$tmp"  # not under a temp dir: temp dirs are allowed paths
+tmp="$root/tests/.work/hooks"; rm -rf "${tmp:?}"; mkdir -p "$tmp"  # not under a temp dir: temp dirs are allowed paths
 export COORDINATOR_HOME="$tmp/home"
 export COORDINATOR_CC_INSTALLED="$tmp/none.json" COORDINATOR_AG_LINK="$tmp/no-link"  # the real installs never leak in
 unset CLAUDE_PLUGIN_ROOT
