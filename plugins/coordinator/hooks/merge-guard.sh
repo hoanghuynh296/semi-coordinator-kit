@@ -137,6 +137,8 @@ def why(text, depth=0):
                         k += 2                   # an option with a value
                         continue
                     if re.match(r"-[a-zA-Z]*c[a-zA-Z]*$", a):
+                        if vals[k + 1:k + 2] == ["--"]:
+                            k += 1               # bash -c -- '<script>'
                         script = vals[k + 1] if k + 1 < len(vals) else ""
                         break
                     if a == "--" or not a.startswith(("-", "+")):
