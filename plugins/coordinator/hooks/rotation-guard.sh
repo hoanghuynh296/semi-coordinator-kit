@@ -218,6 +218,10 @@ if [[ -z "$agents" ]] && { [[ -n "$pending" ]] || (( ciwatch > 0 )); }; then
 fi
 max="${COORDINATOR_ROTATE_MAX_BLOCKS:-3}"; [[ "$max" =~ ^[0-9]+$ ]] || max=3
 if (( count >= max )); then
+  if (( count == max )); then  # the give-up is logged once per turn (#153)
+    give_up rotation-guard "$sid" "$(k "$ctx")"
+    echo $((max + 1)) >"$d/rotation-blocks" 2>/dev/null || true
+  fi
   allow "$head; stop allowed after $max blocks. Rotate on the next owner turn."
 fi
 echo $((count + 1)) >"$d/rotation-blocks"

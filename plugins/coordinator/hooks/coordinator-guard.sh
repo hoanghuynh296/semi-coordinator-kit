@@ -60,22 +60,44 @@ esac
 
 under() { [[ -n "$2" && ( "$1" == "$2" || "$1" == "${2%/}/"* ) ]]; }
 
-# 0. The builder claims (hook state) are never written with an edit tool, by anyone. Compared on
-# real paths and case-insensitively, so a symlink or another letter case does not get around it.
+# 0. No edit tool writes what switches the guards off (#153), before the builder rule and the
+# ~/.claude allow below: $COORD_HOME/** (registrations, hook state, verdicts, the give-up log),
+# the installed Claude Code kit (<config>/plugins/installed_plugins.json, plugins/cache/**/
+# coordinator/**, plugins/marketplaces/**) and the Antigravity plugin link. Compared on real
+# paths and case-insensitively, so a symlink or another letter case does not get around it.
+# The hooks and register.sh write there with the shell, which this guard does not see.
 lc() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
-rpath="$path"; rhome="$COORD_HOME"
+cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+aglink="${COORDINATOR_AG_LINK:-$HOME/.gemini/config/plugins/coordinator}"
+rpath=""; rhome=""; rcfg=""; ragl=""
 if command -v python3 >/dev/null 2>&1; then
-  rpath="$(python3 -I -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$path")"
-  rhome="$(python3 -I -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$COORD_HOME")"
+  { IFS= read -r rpath; IFS= read -r rhome; IFS= read -r rcfg; IFS= read -r ragl; } < <(python3 -I -c '
+import os, sys
+for a in sys.argv[1:]: print(os.path.realpath(a))' "$path" "$COORD_HOME" "$cfg" "$aglink" 2>/dev/null)
 fi
+rpath="${rpath:-$path}"; rhome="${rhome:-$COORD_HOME}"; rcfg="${rcfg:-$cfg}"; ragl="${ragl:-$aglink}"
+in_lc() { [[ -n "$2" && ( "$1" == "$2" || "$1" == "$2"/* ) ]]; }  # both lower case, $2 without a final /
+own=0
 for p in "$path" "$rpath"; do
+  p="$(lc "$p")"
   for h in "$COORD_HOME" "$rhome"; do
-    case "$(lc "$p")" in
-      "$(lc "${h%/}")"/state/*/builders|"$(lc "${h%/}")"/state/*/builders/*)
+    h="$(lc "${h%/}")"
+    case "$p" in
+      "$h"/state/*/builders|"$h"/state/*/builders/*)
         deny "Coordinator guard: $path holds the builder worktree claims; no edit tool may write it." ;;
     esac
+    in_lc "$p" "$h" && own=1
   done
+  for c in "$cfg" "$rcfg"; do
+    c="$(lc "${c%/}")"
+    [[ -n "$c" ]] || continue
+    [[ "$p" == "$c/plugins/installed_plugins.json" || "$p" == "$c"/plugins/cache/*/coordinator \
+      || "$p" == "$c"/plugins/cache/*/coordinator/* ]] && own=1
+    in_lc "$p" "$c/plugins/marketplaces" && own=1
+  done
+  for a in "$aglink" "$ragl"; do in_lc "$p" "$(lc "${a%/}")" && own=1; done
 done
+(( own )) && deny "Coordinator guard: $path is the coordinator's own state or the installed kit; no edit tool may write it (the guards would switch off). The hooks and register.sh keep it."
 
 ledger="$(reg_value "$reg" ledger)"
 

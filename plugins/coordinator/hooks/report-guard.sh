@@ -135,6 +135,7 @@ if [[ "$active" == "true" && -f "$d/report-blocks" ]]; then
 fi
 if (( count >= max )); then
   rm -f "$d/report-blocks"
+  give_up report-guard "$sid" "#$pr@$short"
   msg="Agent: PR #$pr head $short is still not reported to \"$to\"; stop allowed after $max blocks. The coordinator does not know it is ready."
   if (( ag )); then printf '{"decision":"stop","reason":%s}\n' "$(json_string "$msg")"
   else printf '{"systemMessage":%s}\n' "$(json_string "$msg")"; fi
