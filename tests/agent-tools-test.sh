@@ -96,6 +96,7 @@ lockhas "lock drops what was removed"  "'mcp__plugin_cloudflare_cloudflare' not 
 guards --tools none >/dev/null
 check "none: semi-design plugin off"  "s['enabledPlugins']['semi-design@semi-marketplace'] is False and s['enabledPlugins']['foo@bar'] is True"
 check "none: design plugin off under both keys (#127)" "s['enabledPlugins']['semi-design@semi-marketplace'] is False and s['enabledPlugins']['design-system@semi'] is False"
+check "none: ui-kit@semi off (#145)" "s['enabledPlugins']['ui-kit@semi'] is False"
 guards --tools "browser semi-design cloudflare chrome computer-use office docs artifacts desktop-extras connectors ios-simulator" >/dev/null
 check "all kept: user's entries left" "s['permissions']['deny'] == ['Bash(rm -rf *)', 'mcp__Claude_Browser'] and s['enabledPlugins'] == {'foo@bar': True}"
 [[ ! -e "$lock" ]] && ok "all kept: lock removed" || bad "lock left with nothing in it"

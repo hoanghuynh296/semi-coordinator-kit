@@ -660,7 +660,7 @@ grep -q kit_line "$plugin/hooks/session-start.sh" && grep -q kit_notice "$plugin
 # upgrade steps may).
 has references/procedures/milestone-close.md 'hoanghuynh296/semi-plugins' && has references/procedures/milestone-close.md 'marketplace update semi' \
   && [[ -z "$(grep -rnE 'coordinator-marketplace|semi-marketplace|hoanghuynh296/claude-coordinator([^-]|$)' "$skill" "$plugin/hooks" "$plugin/scripts" "$plugin/plugin.json" "$plugin/.claude-plugin" \
-       | grep -vE '^[^:]*/scripts/agent-tools\.json:[0-9]+: *"pluginsOff": \["semi-design@semi-marketplace", "design-system@semi"\]$' \
+       | grep -vE '^[^:]*/scripts/agent-tools\.json:[0-9]+: *"pluginsOff": \["semi-design@semi-marketplace", "design-system@semi", "ui-kit@semi"\]$' \
        | grep -vE '^[^:]*/scripts/ag-install\.sh:[0-9]+: *case "\$r" in \*/hoanghuynh296/claude-coordinator\|')" ]] \
   && sed -n '/^## Install/,/^## For the owner/p' "$root/README.md" | grep -q 'install coordinator@semi' \
   && ! sed -n '/^## Install/,/^## For the owner/p' "$root/README.md" | grep -q 'install coordinator@coordinator-marketplace' \
