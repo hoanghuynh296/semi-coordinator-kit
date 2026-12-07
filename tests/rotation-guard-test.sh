@@ -24,12 +24,14 @@ lacks() { [[ "$3" != *"$2"* ]] && ok "$1" || bad "$1 (must not say: $2)" "$3"; }
 
 # transcript <sid> <tokens> [start] [extra jsonl lines...]: an owner prompt, then the extra
 # lines, then one assistant turn of that context size. start: the first record's timestamp.
+# LAST_AT: the assistant turn's timestamp (default now); CACHE_1H: its 1-hour cache write.
 transcript() {
   local sid="$1" n="$2" start="${3:-2026-01-01T00:00:00.000Z}"; shift 3 || shift $#
+  local hour=""; [[ -n "${CACHE_1H:-}" ]] && hour=",\"cache_creation\":{\"ephemeral_1h_input_tokens\":$CACHE_1H}"
   {
     printf '{"type":"user","uuid":"u-owner-1","timestamp":"%s","origin":{"kind":"human"},"message":{"role":"user","content":"status?"}}\n' "$start"
     for l in "$@"; do printf '%s\n' "$l"; done
-    printf '{"type":"assistant","timestamp":"2026-01-01T00:01:00Z","message":{"usage":{"input_tokens":10,"cache_read_input_tokens":%d,"cache_creation_input_tokens":0}}}\n' $((n - 10))
+    printf '{"type":"assistant","timestamp":"%s","message":{"usage":{"input_tokens":10,"cache_read_input_tokens":%d,"cache_creation_input_tokens":0%s}}}\n' "${LAST_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" $((n - 10)) "$hour"
   } >"$w/config/projects/p/$sid.jsonl"
 }
 reg() { bash "$root/plugins/coordinator/scripts/register.sh" "$1" "$L" >/dev/null; }
@@ -54,6 +56,17 @@ has  "soft: the one line"                  'Coordinator at 320k / soft 250k: rot
 has  "soft: UserPromptSubmit context"      '"hookEventName":"UserPromptSubmit","additionalContext"' "$out"
 none "soft: Stop does not block"           "$(stop c-soft)"
 has  "soft: the line repeats next turn"    'Coordinator at 320k / soft 250k: rotate now' "$(prompt c-soft)"
+lacks "soft, just active: no idle line"   'idle' "$out"
+reg c-idle; LAST_AT=2026-01-01T00:01:00Z transcript c-idle 320000
+out="$(prompt c-idle)"
+has  "soft, idle past the cache: rotate rather than resume" 'rotate now (procedure handover.md, then a replacement); idle ' "$out"
+has  "idle line: 5-min cache, a reminder" '-min prompt cache' "$out"
+has  "idle line: not a block" 'a reminder, not a block' "$out"
+none "soft, idle: Stop does not block"     "$(stop c-idle)"
+reg c-idle1h; LAST_AT="$(date -u -v-30M +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '30 min ago' +%Y-%m-%dT%H:%M:%SZ)" CACHE_1H=500 transcript c-idle1h 320000
+lacks "1-hour cache, idle 30 min: no idle line" 'idle' "$(prompt c-idle1h)"
+reg c-idle5; LAST_AT="$(date -u -v-30M +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '30 min ago' +%Y-%m-%dT%H:%M:%SZ)" transcript c-idle5 320000
+has  "5-min cache, idle 30 min: idle line" 'past the 5-min prompt cache' "$(prompt c-idle5)"
 reg c-under; transcript c-under 249999
 none "249999: ok, no output"               "$(prompt c-under)$(stop c-under)"
 reg c-at;    transcript c-at 250000
