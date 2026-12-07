@@ -39,7 +39,7 @@ except under the strict same-session rule of `review-merge.md` step 9.
 Starting, placing (top-level peers, each in its own worktree) and naming sessions, and the
 subagent fallback when none can be started: `references/sessions.md`.
 
-Never leave a unit idle while its `ROADMAP.md` list has an item that is not blocked.
+Never leave a unit idle while its `ROADMAP.md` list has an item that is not `DONE` and not blocked.
 
 ## 4. The agent's loop (agents do this, not the coordinator)
 

@@ -162,8 +162,8 @@ Review and merge the named pull request. Read the unit's row and the
      `per-issue`: it never becomes `standing` by repetition. `Next: build #<n> (same session)`
      after an approved UI draft is the same issue's build (step 5), not a next issue: these
      conditions do not apply.
-   - Otherwise the next issue from its `ROADMAP.md` list (`Next: #<m> <link>`), or
-     `Next: stand by` if nothing unblocked is left.
+   - Otherwise the next issue from its `ROADMAP.md` list that is not `DONE` and not blocked
+     (`Next: #<m> <link>`), or `Next: stand by` if none is left.
    The plugin's Stop hook blocks the end of your turn while a merged PR has no such message.
    If the author can no longer receive one (its session was archived or deleted), clear it
    with a reason the ledger keeps:

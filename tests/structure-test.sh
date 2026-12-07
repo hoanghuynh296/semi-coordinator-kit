@@ -188,6 +188,8 @@ import sys
 s = open(sys.argv[1], encoding="utf-8").read().split("6. Merge with the profile's method", 1)[1].split("\n7. ", 1)[0]
 assert s.index("send it the merge notice") < s.index("archive its session")
 PY
+has references/procedures/review-merge.md 'keep the issue in its `ROADMAP.md` group, with `DONE ` first' \
+  && ok "review-merge: a merged issue stays in its group, DONE first" || bad "review-merge does not keep a merged issue in its group as DONE"
 has references/pitfalls.md 'Both sides waited after a merge' && ok "pitfalls record the post-merge stall" \
   || bad "pitfalls miss the post-merge stall"
 for phrase in 'continue without asking' 'Tell the agent nothing about the merge' 'Silence means' \

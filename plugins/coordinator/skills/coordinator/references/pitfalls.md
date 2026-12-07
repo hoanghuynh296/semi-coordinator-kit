@@ -98,8 +98,8 @@ Read before starting a stretch of work. Each entry: what went wrong, then the fi
     subagent; the guard denied its edits too. → The delegation split (`sessions.md`) says which writing work
     goes to a subagent and which to a session. Builder subagents write in their own worktree
     `<unit>/.claude/worktrees/builder-<name>/`, which the guard allows on Claude Code (since
-    #64); on Antigravity the coordinator re-registers with `--no-guard` before it starts them,
-    for that case only, and keeps writing no unit code itself. Check with one cheap write
+    #64); on Antigravity, only while sessions cannot be started, the coordinator re-registers
+    with `--no-guard` before it starts them, and keeps writing no unit code itself. Check with one cheap write
     before fanning out several agents (`token-economy.md`, rule 6).
 29. **A merging coordinator was archived with its PR.** The app binds every PR a session
     touches with `gh` (create, view, review, merge), not only PRs it creates; with the setting
