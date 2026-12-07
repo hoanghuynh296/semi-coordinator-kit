@@ -6,14 +6,18 @@ Usage: token-report.py <session.jsonl | project transcript dir> [--top N] [--jso
 Reads the session transcript and its subagent transcripts (<session>/subagents/agent-*.jsonl,
 with agent-*.meta.json for names), de-duplicates assistant messages by message id, and reports
 per session / subagent:
-  calls (assistant API calls), input, cache_write, cache_read, output tokens, a weighted
-  "cost units" figure (input 1, cache write 1.25, cache read 0.1, output 5 relative weights;
-  a ratio for comparing, not a bill), tool calls by tool, and the largest tool results.
+  calls (assistant API calls), input, cache_write (of it cw_1h: 1-hour cache), cache_read,
+  output tokens, "cost" (list-price USD equivalent from process-report.py's PRICES, the kit's
+  one price table: 1-hour cache writes at 2x input, 5-minute ones at 1.25x; a ratio for
+  comparing, not a bill; a model without a price counts in "unpriced" at 0), tool calls by tool,
+  and the largest tool results.
 Read-only. Python 3 standard library only.
 """
-import json, os, sys, glob, collections
+import json, os, sys, glob, collections, importlib.util
 
-W = {"in": 1.0, "cw": 1.25, "cr": 0.1, "out": 5.0}
+_spec = importlib.util.spec_from_file_location("process_report", os.path.join(os.path.dirname(os.path.abspath(__file__)), "process-report.py"))
+_pr = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_pr)
 
 def load(path):
     rows = []
@@ -36,7 +40,7 @@ def analyse(path, name):
         m = r.get("message") or {}
         if m.get("role") == "assistant" and isinstance(m.get("usage"), dict):
             mid = m.get("id") or r.get("uuid")
-            seen[mid] = m["usage"]  # last write wins (streamed duplicates carry the final usage)
+            seen[mid] = (m["usage"], str(m.get("model") or ""))  # last write wins (streamed duplicates carry the final usage)
         if m.get("role") == "assistant":
             for c in m.get("content") or []:
                 if isinstance(c, dict) and c.get("type") == "tool_use":
@@ -48,19 +52,25 @@ def analyse(path, name):
                     body = c.get("content")
                     size = len(json.dumps(body)) if not isinstance(body, str) else len(body)
                     big.append((size, (str(body)[:90]).replace("\n", " ")))
-    t = {"in": 0, "cw": 0, "cr": 0, "out": 0}
-    for u in seen.values():
+    t = {"in": 0, "cw": 0, "cw_1h": 0, "cr": 0, "out": 0}
+    cost, unpriced = 0.0, 0
+    for u, model in seen.values():
         t["in"] += u.get("input_tokens", 0) or 0
         t["cw"] += u.get("cache_creation_input_tokens", 0) or 0
+        t["cw_1h"] += (u.get("cache_creation") or {}).get("ephemeral_1h_input_tokens") or 0
         t["cr"] += u.get("cache_read_input_tokens", 0) or 0
         t["out"] += u.get("output_tokens", 0) or 0
+        usd = _pr.cost_of({"usage": u, "model": model})
+        if usd is None:
+            unpriced += 1
+        else:
+            cost += usd
     by_tool = collections.Counter()
     for k in tools:
         if isinstance(k, tuple):
             by_tool[k[0]] += 1
     big.sort(reverse=True)
-    units = sum(t[k] * W[k] for k in t)
-    return {"name": name, "calls": len(seen), **t, "units": round(units), "tools": dict(by_tool.most_common(8)),
+    return {"name": name, "calls": len(seen), **t, "cost": round(cost, 4), "unpriced": unpriced, "tools": dict(by_tool.most_common(8)),
             "biggest_results": [{"chars": s, "head": h} for s, h in big[:5]]}
 
 def main():
@@ -89,11 +99,12 @@ def main():
             report.append(analyse(a, label))
     if "--json" in sys.argv:
         print(json.dumps(report, indent=1)); return
-    total = sum(r["units"] for r in report) or 1
-    report.sort(key=lambda r: -r["units"])
-    print(f"{'share':>6} {'units':>12} {'calls':>6} {'cache_read':>12} {'cache_write':>11} {'output':>8}  name")
+    total = sum(r["cost"] for r in report) or 1
+    report.sort(key=lambda r: -r["cost"])
+    print(f"{'share':>6} {'cost $':>9} {'calls':>6} {'cache_read':>12} {'cache_write':>11} {'of it 1h':>10} {'output':>8}  name")
     for r in report:
-        print(f"{100*r['units']/total:5.1f}% {r['units']:>12,} {r['calls']:>6} {r['cr']:>12,} {r['cw']:>11,} {r['out']:>8,}  {r['name']}")
+        print(f"{100*r['cost']/total:5.1f}% {r['cost']:>9.2f} {r['calls']:>6} {r['cr']:>12,} {r['cw']:>11,} {r['cw_1h']:>10,} {r['out']:>8,}  {r['name']}"
+              + (f"  ({r['unpriced']} unpriced calls)" if r["unpriced"] else ""))
     print("\nTool calls (all):", dict(sum((collections.Counter(r["tools"]) for r in report), collections.Counter()).most_common(10)))
     print("\nLargest tool results:")
     allbig = sorted(((b["chars"], r["name"], b["head"]) for r in report for b in r["biggest_results"]), reverse=True)[:top]
