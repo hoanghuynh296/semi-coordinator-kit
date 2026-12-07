@@ -301,6 +301,7 @@ r, b = fm("reviewer.md"), fm("oneoff-builder.md")
 assert "\nmodel:" not in r + b and "\neffort:" not in r + b  # inherit (#94)
 assert "tools: Read, Grep, Glob, Bash" in r and "disallowedTools: Edit, Write" in r
 assert "\ntools:" not in b
+assert "\ndisallowedTools: Monitor\n" in b and "\nmaxTurns: 200\n" in b  # no timers (#141)
 PY4
 # Same-session next issue (0.9.0): the strict conditions are stated where the coordinator and the agent read them.
 for f in references/procedures/review-merge.md references/templates/unit-brief.md; do
