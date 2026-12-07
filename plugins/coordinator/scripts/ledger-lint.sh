@@ -28,8 +28,12 @@
 #   - a COORDINATION.md table row that mentions PRs/ahead says "since YYYY-MM-DD" and that date is more than CEILING_DAYS
 #     (default 14, the group standard's safety ceiling) ago: the ceiling is passed, so no new
 #     feature work in that unit until the open release group is split or finished
-#   - a release group heading ("Group <name> → vX.Y.Z") in ROADMAP.md has no "(large)" or "(small)" size;
-#     other headings that start with "Group" are ignored
+#   - the release groups of ROADMAP.md, which a status dashboard reads, are not in this shape:
+#       #### Group <name> → vX.Y.Z (large|small)     (a small group may name another target)
+#       1. owner/repo#N title                        (or #N; "DONE " or "(blocked on: ...)" may come first)
+#     one warning per heading that does not match, per group without a numbered line, and per numbered
+#     line that does not start with its issue. A "Group" heading is read when it has an arrow or sits
+#     under "Backlog..." or "Release groups"; unfilled template lines are not checked.
 #   - a row of the "Reviews due" table in ROADMAP.md is past its review date, misses a field
 #     (group, why, measure, review date; only the measure may be "none") or has no readable date
 #     (exactly one YYYY-MM-DD). A ROADMAP without the table, and the unfilled template row, are fine.
@@ -272,13 +276,8 @@ if profile is not None:
         warn(f"coordination/PROFILE.md: {len(unfilled)} lines still have <...> fields to fill")
 
 roadmap = read("coordination/ROADMAP.md")
-if roadmap is not None:
-    for i, line in enumerate(roadmap, 1):
-        if re.match(r"\s*#+\s*Group\s+\S.*(→|->)\s*v?\d", line) and not re.search(r"\((large|small)\)", line):
-            warn(f"coordination/ROADMAP.md:{i}: a release group heading needs its size: "
-                 "Group <name> → vX.Y.Z (large|small)")
 
-# Tables under a ROADMAP heading, read for the two reminders below (warnings only).
+# ROADMAP.md readers for the three checks below (warnings only).
 def cells_of(line):
     row = re.sub(r"^\||(?<!\\)\|$", "", line.strip())
     return [c.strip().strip("`*_ ") for c in re.split(r"(?<!\\)\|", row)]
@@ -301,8 +300,8 @@ def strip_comments(line, inside):  # (the line without its comments, whether one
             return "".join(out), opens
         out.append(line[pos:start])
         pos = end + 3
-def table_rows(roadmap, title):  # (line number, "section" | "header" | "row", cells) under that heading
-    level, fence, comment = 0, "", False
+def visible(roadmap):  # (line number, line) outside code fences, without comments
+    fence, comment = "", False
     for i, line in enumerate(roadmap, 1):
         if fence:
             if line.strip().startswith(fence) and set(line.strip()) == {fence[0]}:
@@ -313,6 +312,10 @@ def table_rows(roadmap, title):  # (line number, "section" | "header" | "row", c
         if m:
             fence = m.group(1)
             continue
+        yield i, line
+def table_rows(roadmap, title):  # (line number, "section" | "header" | "row", cells) under that heading
+    level = 0
+    for i, line in visible(roadmap):
         h = re.match(r"\s*(#{1,6})(?:\s+(.*))?$", line)
         if h:
             if re.match(title + r"\b", (h.group(2) or "").strip(), re.I):
@@ -401,8 +404,56 @@ def check_debt(roadmap):
             warn(f"coordination/ROADMAP.md:{i}: {row} waits on an agent since {since} "
                  f"({(today - since).days} days, limit {max_days}); put it first in the unit's backlog")
 
+# Release groups: the dashboard reads progress from these lines plus the issues' state on GitHub.
+def check_groups(roadmap):
+    shape = "#### Group <name> → vX.Y.Z (large|small)"
+    def template(text):  # still holds a template field such as <name> or <owner/repo#N title>
+        return re.search(r"<(?![a-z]+://)[A-Za-z][^<>]*>", text)
+    section, group = "", None  # group: [line number, name, numbered lines] of the open group
+    def close():
+        if group and not group[2]:
+            warn(f"coordination/ROADMAP.md:{group[0]}: group '{group[1]}' has no numbered issue lines; "
+                 "list each of its issues, merged ones too, as: N. owner/repo#N title")
+    for i, line in visible(roadmap):
+        h = re.match(r" {0,3}(#{1,6})(?:\s+(.*))?$", line)
+        if h:
+            level, title = len(h.group(1)), (h.group(2) or "").strip()
+            if level > 4:
+                continue  # a sub-heading stays inside its group
+            close()
+            group = None
+            if level <= 2:
+                section = title
+            g = re.match(r"Group\s+(\S.*)", title)
+            # outside the backlog, only a heading with an arrow is a release group ("Group findings" is not)
+            if not g or not (re.search(r"→|->", title) or re.match(r"(Backlog|Release groups)\b", section, re.I)):
+                continue
+            if template(re.sub(r"->", "→", title)):
+                continue
+            m = re.fullmatch(r"(.*\S)\s*(?:→|->)\s*(\S.*?)\s*\((large|small)\)", g.group(1))
+            group = [i, m.group(1) if m else re.split(r"\s*(?:→|->|\()", g.group(1))[0], 0]
+            if not re.search(r"\((large|small)\)", title):
+                warn(f"coordination/ROADMAP.md:{i}: a release group heading needs its size: {shape}")
+            elif level != 4 or not m:
+                warn(f"coordination/ROADMAP.md:{i}: write this release group heading as: {shape}, with nothing "
+                     "after the size; a small group may name another target, such as: rides the next release")
+            elif m.group(3) == "large" and not re.fullmatch(r"v\d+\.\d+\.\d+", m.group(2)):
+                warn(f"coordination/ROADMAP.md:{i}: a large group needs a version as its target "
+                     f"(vX.Y.Z), not '{m.group(2)}'")
+            continue
+        item = group and re.match(r"\d+\.\s+(.*)", line)
+        if not item:
+            continue
+        group[2] += 1
+        text = re.sub(r"^(?:DONE\s+|\(blocked on:[^()]*\)\s*)+", "", item.group(1))
+        if not template(text) and not re.match(r"(?:[\w.-]+/[\w.-]+)?#\d+(?=$|[\s:,;]|\.(?!\w))", text):
+            warn(f"coordination/ROADMAP.md:{i}: a group's numbered line must start with its issue "
+                 "(owner/repo#N or #N), then the title")
+    close()
+
 if roadmap is not None:
-    for title, check in (("Reviews due", check_reviews), ("Verification debt", check_debt)):
+    for title, check in (("Release groups", check_groups), ("Reviews due", check_reviews),
+                         ("Verification debt", check_debt)):
         try:
             check(roadmap)
         except Exception as e:  # a reminder must never refuse a commit
