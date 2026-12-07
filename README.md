@@ -36,8 +36,8 @@ knowledge base, a library) are in the skill's `references/profile.md`.
 Or from a shell: `claude plugin marketplace add hoanghuynh296/semi-plugins`, then
 `claude plugin install coordinator@semi`. This needs `hoanghuynh296/semi-plugins` to be public and to hold the
 `coordinator` entry. The same marketplace carries the design plugin
-(`design-system@semi`). Coming from the old `coordinator@coordinator-marketplace`: README
-"Changes", "Upgrade to 0.15.1" (then 0.15.2, 0.15.3). Restart the session (or run
+(`design-system@semi`). Coming from the old `coordinator@coordinator-marketplace`:
+[`CHANGELOG.md`](CHANGELOG.md), "Upgrade to 0.15.1" (then 0.15.2, 0.15.3). Restart the session (or run
 `/reload-plugins`) after installing. Requirements: `gh` (authenticated for your own repos),
 `git`, `python3`; `jq` is used when present.
 
@@ -67,7 +67,7 @@ A new behaviour rule is tried first, by the procedure in [`trials/README.md`](tr
 
 1. Both manifests (`plugins/coordinator/plugin.json` for Antigravity,
    `plugins/coordinator/.claude-plugin/plugin.json` for Claude Code) get the new version
-   (`structure-test.sh` fails when they differ); README "Changes" names the release.
+   (`structure-test.sh` fails when they differ); `CHANGELOG.md` names the release.
 2. Tag `vX.Y.Z` on `main` and publish the GitHub release.
 3. Precondition: `hoanghuynh296/semi-plugins` is public and holds the `coordinator` entry.
    Open a PR there that sets the `coordinator` entry's `ref` and

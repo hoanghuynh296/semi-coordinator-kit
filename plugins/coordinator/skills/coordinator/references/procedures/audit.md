@@ -85,13 +85,13 @@ working day, before every handover, and whenever the ledger feels wrong.
       HEAD:.claude/lean-tools.lock.json`): desktop worktree sessions read their settings there, so
       it needs a fast-forward (`references/profile.md`, "Tools"; no saving is claimed on the
       desktop, #91). Lock or row missing → a finding: report `<unit>: no lean tools
-      (hoanghuynh296/semi-coordinator-kit#56)` and open the PR of README "Changes", "Upgrade to
+      (hoanghuynh296/semi-coordinator-kit#56)` and open the PR of the kit's `CHANGELOG.md`, "Upgrade to
       0.14.0" step 6 (defaults per unit kind: `references/profile.md`, "Tools"), with
       `--adopt-existing` when `settings.json` already holds catalog entries. And `git config coordinator.reportTo` is set in its clone (missing →
       `install-guards.sh --agent <project> <unit>`).
     - **Missing upgrade steps:** `COORDINATION.md` line `Kit: <x.y.z>` names the newest release
       whose steps this project has done (missing line → assume the oldest kit you can prove,
-      else 0.10.0). List every **Upgrade** item of README "Changes" for each later release
+      else 0.10.0). List every **Upgrade** item of the kit's `CHANGELOG.md` for each later release
       that is not done (below 0.14.0: the ordered list "Upgrade to 0.14.0" holds them all), do them (owner-only ones go to the owner queue), then set `Kit:` to the
       release they reach. Report: running kit, `Kit:`, the steps done and the steps left.
 15. **Stalled workers** (both runtimes; the stall notice hook also runs it on owner turns, at

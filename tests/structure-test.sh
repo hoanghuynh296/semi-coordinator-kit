@@ -291,8 +291,11 @@ assert any("ci-watch-reminder.sh" in x["command"] for e in h["UserPromptSubmit"]
 m = [e["matcher"] for e in h["PostToolUse"] if any("ci-watch-reminder.sh" in x["command"] for x in e["hooks"])]
 assert m and "ReadNotifications" in m[0] and "FetchInboxMessage" in m[0]
 PY3
-grep -q '^- \*\*0\.11\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.11\.1\*\*' "$root/README.md" && grep -q '^- \*\*0\.12\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.14\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.14\.1\*\*' "$root/README.md" && grep -q '^- \*\*0\.15\.0\*\*' "$root/README.md" && grep -q '^- \*\*0\.15\.1\*\* (2026-12-05)' "$root/README.md" && grep -q '^- \*\*0\.15\.2\*\* (2026-12-06)' "$root/README.md" && grep -q '^- \*\*0\.15\.3\*\* (2026-12-06)' "$root/README.md" && grep -q '^- \*\*0\.16\.0\*\* (2026-12-07)' "$root/README.md" && grep -q '^- \*\*0\.16\.1\*\* (2026-12-07)' "$root/README.md" && grep -q '"version": "0.16.1"' "$plugin/.claude-plugin/plugin.json" \
-  && ok "README changelog and plugin.json at 0.16.1" || bad "0.16.1 missing from README or plugin.json"
+grep -q '^- \*\*0\.11\.0\*\*' "$root/CHANGELOG.md" && grep -q '^- \*\*0\.11\.1\*\*' "$root/CHANGELOG.md" && grep -q '^- \*\*0\.12\.0\*\*' "$root/CHANGELOG.md" && grep -q '^- \*\*0\.14\.0\*\*' "$root/CHANGELOG.md" && grep -q '^- \*\*0\.14\.1\*\*' "$root/CHANGELOG.md" && grep -q '^- \*\*0\.15\.0\*\*' "$root/CHANGELOG.md" && grep -q '^- \*\*0\.15\.1\*\* (2026-12-05)' "$root/CHANGELOG.md" && grep -q '^- \*\*0\.15\.2\*\* (2026-12-06)' "$root/CHANGELOG.md" && grep -q '^- \*\*0\.15\.3\*\* (2026-12-06)' "$root/CHANGELOG.md" && grep -q '^- \*\*0\.16\.0\*\* (2026-12-07)' "$root/CHANGELOG.md" && grep -q '^- \*\*0\.16\.1\*\* (2026-12-07)' "$root/CHANGELOG.md" && grep -q '"version": "0.16.1"' "$plugin/.claude-plugin/plugin.json" \
+  && ok "CHANGELOG.md and plugin.json at 0.16.1" || bad "0.16.1 missing from CHANGELOG.md or plugin.json"
+# #147: the history lives in CHANGELOG.md; README only points at it.
+grep -q '(CHANGELOG\.md)' "$root/README.md" && ! grep -q '^- \*\*[0-9]*\.[0-9]*\.[0-9]*\*\*' "$root/README.md" \
+  && ok "README points at CHANGELOG.md and holds no release entry" || bad "README lacks the CHANGELOG.md link or holds a release entry"
 # Agents keep their Claude Code frontmatter (#40): Claude tool names, read-only Reviewer, no model.
 python3 -I - "$plugin" <<'PY4' && ok "agents keep Claude Code frontmatter" || bad "agent frontmatter lost its Claude Code tools or names a model"
 import os, sys
@@ -321,8 +324,8 @@ for pair in 'SKILL.md|coordinator 250k / 450k' 'references/profile.md|coordinato
   f="${pair%%|*}"
   has "$f" "${pair#*|}" && has "$f" '--role coordinator' && ok "$f gives the coordinator 250k / 450k" || bad "$f lacks the coordinator 250k / 450k"
 done
-# pitfalls.md tells a past incident; README "Changes" is history.
-if grep -r '300k\|300000' "$plugin" | grep -v '/references/pitfalls.md:' >/dev/null || sed '/^## Changes$/,$d' "$root/README.md" | grep '300k' >/dev/null; then
+# pitfalls.md tells a past incident.
+if grep -r '300k\|300000' "$plugin" | grep -v '/references/pitfalls.md:' >/dev/null || grep '300k' "$root/README.md" >/dev/null; then
   bad "a 300k default is left (#142)"; else ok "no 300k default left (#142)"; fi
 ! grep -rq 'soft 400k, hard 700k' "$skill" && ok "no 400k / 700k coordinator default left" || bad "an old 700k coordinator default is left"
 # #149: the Reviewer on every PR and every new head; no size threshold is left.
@@ -476,7 +479,7 @@ has references/sessions.md 'never in parallel' && has SKILL.md 'swarm(action="ki
   && ok "archive alone: never in parallel; Antigravity swarm kill kept" || bad "archive alone lacks never-in-parallel or swarm kill"
 # No project decision ids in kit text (#51): an id like C-015 means another rule in another
 # ledger. Skill (except templates/), agents, commands, hooks and check-context.sh say the rule or
-# its reason instead; ledger-lint.sh's C-123 is its documented example, the README changelog
+# its reason instead; ledger-lint.sh's C-123 is its documented example, CHANGELOG.md
 # keeps its history.
 ids=$(cd "$plugin" && grep -rnE 'C-[0-9]{3}' skills agents commands hooks scripts/check-context.sh 2>/dev/null \
   | grep -v '^skills/coordinator/references/templates/' || true)
@@ -487,7 +490,7 @@ ids=$(cd "$plugin" && grep -rnE 'C-[0-9]{3}' skills agents commands hooks script
 names=$(cd "$root" && python3 -I - <<'PY5'
 import os, re
 bad = re.compile(r"(?<![a-z])(opus|sonnet|haiku|fable|mythos)(?![a-z])|(?<![a-z])claude-[0-9]|(?<![a-z])(gemini|gpt)[ -]([0-9]|pro|flash|oss)", re.I)
-files = ["README.md"]
+files = ["README.md", "CHANGELOG.md"]
 for d, _, fs in os.walk("plugins"):
     files += [os.path.join(d, f) for f in fs if not f.endswith(".pyc")]
 for f in sorted(files):
@@ -639,9 +642,9 @@ grep -q 'ag-install.sh --check' "$root/README.md" && grep -q 'release tag' "$roo
   && ok "README documents the Antigravity release install" || bad "README lacks the Antigravity release install"
 # Kit upgrade path (#54): every changelog entry newer than 0.10.0 (audit step 14 starts there) has an Upgrade list; the
 # kit line of the SessionStart hook, audit step 14 and the release message are where it is used.
-missing="$(python3 -I - "$root/README.md" <<'PY'
+missing="$(python3 -I - "$root/CHANGELOG.md" <<'PY'
 import re, sys
-text = open(sys.argv[1], encoding="utf-8").read().split("## Changes\n", 1)[1]
+text = open(sys.argv[1], encoding="utf-8").read()
 text = re.split(r"^- \*\*0\.10\.0\*\*", text, maxsplit=1, flags=re.M)[0]
 for e in re.split(r"^- ", text, flags=re.M)[1:]:
     if "**Upgrade" not in e:
@@ -653,7 +656,7 @@ grep -q kit_line "$plugin/hooks/session-start.sh" && grep -q kit_notice "$plugin
   && grep -q 'Coordinator kit unit only' "$skill/references/procedures/milestone-close.md" \
   && ok "kit version notice, audit step and release message are wired" || bad "kit upgrade path incomplete (session-start kit_line, audit 'Kit upgrade', milestone-close kit step)"
 # One shared marketplace (#127): the release step bumps the semi-plugins entry; nothing in the
-# plugin, nor README's install, names the old marketplace or repo (README "Changes" and its
+# plugin, nor README's install, names the old marketplace or repo (CHANGELOG.md and its
 # upgrade steps may).
 has references/procedures/milestone-close.md 'hoanghuynh296/semi-plugins' && has references/procedures/milestone-close.md 'marketplace update semi' \
   && [[ -z "$(grep -rnE 'coordinator-marketplace|semi-marketplace|hoanghuynh296/claude-coordinator([^-]|$)' "$skill" "$plugin/hooks" "$plugin/scripts" "$plugin/plugin.json" "$plugin/.claude-plugin" \
@@ -662,7 +665,7 @@ has references/procedures/milestone-close.md 'hoanghuynh296/semi-plugins' && has
   && sed -n '/^## Install/,/^## For the owner/p' "$root/README.md" | grep -q 'install coordinator@semi' \
   && ! sed -n '/^## Install/,/^## For the owner/p' "$root/README.md" | grep -q 'install coordinator@coordinator-marketplace' \
   && ok "shared marketplace: release step, no old names in the plugin or the install text" || bad "shared marketplace: release step or names (#127)"
-python3 -I - "$root/README.md" <<'PY' && ok "the 0.15.1 upgrade list is complete and in order" || bad "the 0.15.1 upgrade list lacks a step or is out of order (#127)"
+python3 -I - "$root/CHANGELOG.md" <<'PY' && ok "the 0.15.1 upgrade list is complete and in order" || bad "the 0.15.1 upgrade list lacks a step or is out of order (#127)"
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 part = text.split("**Upgrade to 0.15.1", 1)[1].split("\n- ", 1)[0]
@@ -699,7 +702,7 @@ has references/procedures/audit.md 'cat-file -e' && has references/procedures/au
   && has references/procedures/audit.md 'semi-coordinator-kit#56' && has references/procedures/audit.md '"Upgrade to 0.14.0" step 6' \
   && has references/templates/unit-brief.md 'blocked: need tool <group>' \
   && ok "audit flags a unit without the lock; the brief reports a missing tool" || bad "audit lean-tools flag or brief report missing"
-python3 -I - "$root/README.md" <<'PY' && ok "the 0.14.0 upgrade list is complete and in order" || bad "the 0.14.0 upgrade list lacks a step or is out of order"
+python3 -I - "$root/CHANGELOG.md" <<'PY' && ok "the 0.14.0 upgrade list is complete and in order" || bad "the 0.14.0 upgrade list lacks a step or is out of order"
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 part = text.split("**Upgrade to 0.14.0", 1)[1].split("\n- ", 1)[0]

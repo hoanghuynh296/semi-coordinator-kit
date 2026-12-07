@@ -27,7 +27,7 @@ so expensive?").
 4. **Sort the fixes.**
    - **General** (true for any project, any stack): a rule or a procedure step in the plugin.
      Open a PR on the plugin repo (`references/token-economy.md`, the procedure or template it
-     belongs to, a script or a guard when a machine can enforce it; README "Unreleased").
+     belongs to, a script or a guard when a machine can enforce it; the unreleased entry of its `CHANGELOG.md`).
    - **Project** (this stack, these tests, these tools, these numbers): the profile, section 8
      "Token economy" (local test commands, the "Known" list for briefs),
      with a DECISIONS row. Update the unit brief files the ledger keeps.
