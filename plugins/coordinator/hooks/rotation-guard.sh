@@ -2,7 +2,7 @@
 # Rotation guard (#47). UserPromptSubmit / PreInvocation hook, and Stop hook, of a registered
 # coordinator. It measures the coordinator's own context from its transcript with
 # scripts/check-context.sh --role coordinator --profile <ledger> --porcelain (PROFILE Budgets,
-# else the kit defaults 300k / 450k), so the coordinator spends no tool call on it.
+# else the kit defaults 250k / 450k), so the coordinator spends no tool call on it.
 #   below soft   no output, ever
 #   past soft    every owner turn gets one line: "Coordinator at <k>k / soft <s>k: rotate now
 #                (procedure handover.md, then a replacement)"; with background subagents still

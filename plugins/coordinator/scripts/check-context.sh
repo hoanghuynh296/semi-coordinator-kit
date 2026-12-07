@@ -13,7 +13,7 @@
 # Role: a session titled "Coordinator: ..." is a coordinator, any other an agent; --role (or
 # --coordinator, the same as --role coordinator) sets it for every session listed.
 # Thresholds per role, later wins:
-#   1. kit defaults: agent soft 250k, hard 400k; coordinator soft 300k, hard 450k (any model and window)
+#   1. kit defaults: agent soft 250k, hard 400k; coordinator soft 250k, hard 450k (any model and window)
 #   2. --profile: the "Budgets" section of the ledger's PROFILE.md (a ledger folder means its
 #      coordination/PROFILE.md); a value it does not give keeps the default
 #   3. SOFT_AT, HARD_AT (ROTATE_AT is the old name of SOFT_AT): agents only
@@ -95,8 +95,8 @@ def tokens(text):
 def profile_budgets(path):
     """Soft and hard thresholds per role from the Budgets section of a PROFILE.md.
 
-    Ledgers word it many ways ("Context, soft: 250k. Hard: 400k. Coordinator: soft 300k, hard
-    450k", "Context, soft: agents 250k, coordinator 300k", "The coordinator's are soft 300k,
+    Ledgers word it many ways ("Context, soft: 250k. Hard: 400k. Coordinator: soft 250k, hard
+    450k", "Context, soft: agents 250k, coordinator 250k", "The coordinator's are soft 250k,
     hard 450k"), so each bullet is read left to right: a role word (coordinator, agent) sets
     the role (agent at the start of a bullet), a level word (soft, hard) sets the level (a
     sentence end clears it), and a count with a k or m suffix is that role's level. The first
@@ -145,7 +145,7 @@ def profile_budgets(path):
 
 role_arg, profile, env_soft, env_hard, soft_arg, hard_arg, window_arg, porcelain = sys.argv[1:9]
 limits = {"agent": {"soft": 250000, "hard": 400000},
-          "coordinator": {"soft": 300000, "hard": 450000}}
+          "coordinator": {"soft": 250000, "hard": 450000}}
 if profile:
     for (r, lv), n in profile_budgets(profile).items():
         limits[r][lv] = n

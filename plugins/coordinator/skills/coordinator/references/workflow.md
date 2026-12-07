@@ -122,7 +122,7 @@ After a release, clear the unit's verification debt items that the release cover
 
 ## 8. Rotate or stop
 
-- **Soft threshold** (default 250k for agents, 300k for the coordinator): the session does not stop mid-task. It finishes its
+- **Soft threshold** (default 250k for agents and the coordinator): the session does not stop mid-task. It finishes its
   current issue (PR, gate green), takes no new one, moves what it learned into the unit's
   docs and writes `handover/<unit>.md` (in flight only) **before that PR merges**: a session
   whose last PR merged may be archived by the app, and its context is lost.

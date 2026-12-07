@@ -148,7 +148,7 @@ not route around hooks. Never do for an agent what its permissions denied: ask t
   "Coordinator: <project>", every report ending `Context: <k tokens>`.
 - Subagent or session: the delegation split there (profile `Delegation:` overrides); cannot
   start sessions: every brief runs as an `oneoff-builder` subagent (edit-guard rule there).
-- Thresholds: agents 250k / 400k, coordinator 300k / 450k (`check-context.sh --role
+- Thresholds: agents 250k / 400k, coordinator 250k / 450k (`check-context.sh --role
   coordinator`); the coordinator rotates at the next owner desktop turn past soft, in this turn
   past hard. The handover comes before a session's last PR merges.
 

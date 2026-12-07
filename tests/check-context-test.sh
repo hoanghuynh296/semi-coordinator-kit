@@ -34,6 +34,7 @@ expect() {
 
 transcript s-small 120000 "Agent: web"
 transcript s-soft 250000
+transcript s-under 249999
 transcript s-mid 320000
 transcript s-hard 400000
 printf '{"type":"user","message":{"content":"hi"}}\n' >"$w/config/projects/p/s-new.jsonl"
@@ -59,23 +60,24 @@ transcript s-tiny 90000
 expect "200k window under soft"      ok   "  90k / soft 100k: ok"   env CONTEXT_WINDOW=200k bash "$script" s-tiny
 expect "window above hard changes nothing" ok " 320k / soft 250k: SOFT" bash "$script" --window 1m s-mid
 expect "CONTEXT_WINDOW from env"     ok   " 320k / hard 300k: HARD" env CONTEXT_WINDOW=400000 bash "$script" s-mid
-expect "--coordinator: 320k is SOFT"  ok   " 320k / soft 300k: SOFT" bash "$script" --coordinator s-mid
-expect "--coordinator: 250k is ok"    ok   " 250k / soft 300k: ok"   bash "$script" --coordinator s-soft
-expect "--coordinator: 400k is SOFT"  ok   " 400k / soft 300k: SOFT" bash "$script" --coordinator s-hard
-expect "--coordinator over env"       ok   " 320k / soft 300k: SOFT" env SOFT_AT=100k HARD_AT=200k bash "$script" --coordinator s-mid
+expect "--coordinator: 320k is SOFT"  ok   " 320k / soft 250k: SOFT" bash "$script" --coordinator s-mid
+expect "--coordinator: 250k is SOFT"  ok   " 250k / soft 250k: SOFT" bash "$script" --coordinator s-soft
+expect "--coordinator: under 250k is ok" ok " 249k / soft 250k: ok" bash "$script" --coordinator s-under
+expect "--coordinator: 400k is SOFT"  ok   " 400k / soft 250k: SOFT" bash "$script" --coordinator s-hard
+expect "--coordinator over env"       ok   " 320k / soft 250k: SOFT" env SOFT_AT=100k HARD_AT=200k bash "$script" --coordinator s-mid
 expect "--soft wins over --coordinator" ok " 320k / soft 330k: ok"   bash "$script" --soft 330k --coordinator s-mid
 
 # Role: a "Coordinator: ..." title is a coordinator by default; --role sets it for all.
 transcript s-coord 334000 "Coordinator: sme-hub"
 transcript s-coord-hard 460000 "Coordinator: web"
-expect "Coordinator title: coordinator thresholds" ok "s-coord   334k / soft 300k: SOFT  Coordinator: sme-hub" bash "$script" s-coord
+expect "Coordinator title: coordinator thresholds" ok "s-coord   334k / soft 250k: SOFT  Coordinator: sme-hub" bash "$script" s-coord
 expect "Coordinator title: 460k is HARD"   ok " 460k / hard 450k: HARD" bash "$script" s-coord-hard
 expect "agent title keeps agent thresholds" ok "s-small   120k / soft 250k: ok" bash "$script" s-small s-coord
-expect "mixed run: coordinator line"       ok "s-coord   334k / soft 300k: SOFT" bash "$script" s-small s-coord
+expect "mixed run: coordinator line"       ok "s-coord   334k / soft 250k: SOFT" bash "$script" s-small s-coord
 expect "--role agent over the title"       ok " 334k / soft 250k: SOFT" bash "$script" --role agent s-coord
-expect "--role coordinator"                ok " 320k / soft 300k: SOFT" bash "$script" --role coordinator s-mid
+expect "--role coordinator"                ok " 320k / soft 250k: SOFT" bash "$script" --role coordinator s-mid
 expect "--role agent: 400k is HARD"        ok " 400k / hard 400k: HARD" bash "$script" --role agent s-hard
-expect "SOFT_AT does not touch coordinators" ok " 334k / soft 300k: SOFT" env SOFT_AT=100k bash "$script" s-coord
+expect "SOFT_AT does not touch coordinators" ok " 334k / soft 250k: SOFT" env SOFT_AT=100k bash "$script" s-coord
 expect "unknown role is refused"           fail "unknown role" bash "$script" --role owner s-mid
 
 # --profile: thresholds from the ledger's PROFILE.md Budgets section.
@@ -115,8 +117,9 @@ MD
 expect "profile: roles inside one bullet (agent)" ok " 320k / soft 260k: SOFT" bash "$script" --profile "$w/ledger/PROFILE-mixed.md" s-mid
 expect "profile: roles inside one bullet (coord)" ok " 460k / soft 310k: SOFT" bash "$script" --profile "$w/ledger/PROFILE-mixed.md" s-coord-hard
 printf '# Profile\n\n## 1. Product\n\nNo budgets here.\n' >"$w/ledger/PROFILE-none.md"
-expect "profile without Budgets: kit defaults" ok " 334k / soft 300k: SOFT" bash "$script" --profile "$w/ledger/PROFILE-none.md" s-coord
+expect "profile without Budgets: kit defaults" ok " 334k / soft 250k: SOFT" bash "$script" --profile "$w/ledger/PROFILE-none.md" s-coord
 expect "kit template parses to the defaults" ok " 320k / soft 250k: SOFT" bash "$script" --profile "$root/plugins/coordinator/skills/coordinator/references/templates/PROFILE.md" s-mid
+expect "kit template: coordinator soft 250k" ok "s-mid 320000 250000 450000 SOFT" bash "$script" --profile "$root/plugins/coordinator/skills/coordinator/references/templates/PROFILE.md" --porcelain --coordinator s-mid
 expect "kit template: coordinator defaults"  ok " 460k / hard 450k: HARD" bash "$script" --profile "$root/plugins/coordinator/skills/coordinator/references/templates/PROFILE.md" s-coord-hard
 expect "missing profile is refused"          fail "no profile at" bash "$script" --profile "$w/nope.md" s-mid
 mkdir -p "$w/empty-ledger"
@@ -134,13 +137,13 @@ mkdir -p "$w/ag-brain/ag-conv-1/.system_generated/logs"
 } >"$w/ag-brain/ag-conv-1/.system_generated/logs/transcript.jsonl"
 export ANTIGRAVITY_BRAIN_DIR="$w/ag-brain"
 expect "Antigravity conversation id" ok   "ag-conv-1   260k / soft 250k: SOFT" bash "$script" ag-conv-1
-expect "Antigravity transcript path" ok   "ag-conv-1   260k / soft 300k: ok"   bash "$script" --coordinator "$w/ag-brain/ag-conv-1/.system_generated/logs/transcript.jsonl"
+expect "Antigravity transcript path" ok   "ag-conv-1   260k / soft 250k: SOFT"   bash "$script" --coordinator "$w/ag-brain/ag-conv-1/.system_generated/logs/transcript.jsonl"
 
-expect "porcelain: exact counts, both thresholds" ok "s-mid 320000 300000 450000 SOFT" bash "$script" --porcelain --coordinator s-mid
-expect "porcelain: hard"                         ok "s-coord-hard 460000 300000 450000 HARD" bash "$script" --porcelain s-coord-hard
+expect "porcelain: exact counts, both thresholds" ok "s-mid 320000 250000 450000 SOFT" bash "$script" --porcelain --coordinator s-mid
+expect "porcelain: hard"                         ok "s-coord-hard 460000 250000 450000 HARD" bash "$script" --porcelain s-coord-hard
 expect "porcelain: ok"                           ok "s-small 120000 250000 400000 ok" bash "$script" --porcelain s-small
 expect "porcelain: no usage yet"                 ok "s-new - 250000 400000 none" bash "$script" --porcelain s-new
-expect "porcelain: Antigravity"                  ok "ag-conv-1 260000 300000 450000 ok" bash "$script" --porcelain --role coordinator ag-conv-1
+expect "porcelain: Antigravity"                  ok "ag-conv-1 260000 250000 450000 SOFT" bash "$script" --porcelain --role coordinator ag-conv-1
 
 echo "$pass passed, $failn failed"
 [[ $failn -eq 0 ]]
