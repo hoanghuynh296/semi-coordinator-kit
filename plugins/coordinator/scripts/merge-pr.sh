@@ -11,7 +11,12 @@
 #   1. refuses, with one line why and no merge (exit 1), when the PR is not open, its head is not
 #      <head sha> (full or a prefix of 7+), or CI on that head is red, pending or has no checks,
 #      or its base is a branch the profile's "Owner approves merges into:" line names (none, a
-#      <placeholder> or no line: no branch) and --owner-approved is not given
+#      <placeholder> or no line: no branch) and --owner-approved is not given; or, after those,
+#      when no readable Reviewer pass is recorded for that exact head (#149; written only by
+#      hooks/reviewer-verdict.sh; --owner-approved does not replace it). Exempt: heads
+#      backmerge/*; a release/* head needs instead a pass for every PR merged since the last tag
+#      into the profile's "Integration branch:" (all of them with no tag; backmerge/* skipped);
+#      an unreadable or cut-off list, or an empty one, refuses
 #   2. `gh pr merge <N> --<method> --delete-branch --match-head-commit <sha>`; the method is
 #      --method, else the first word after "Merge method:" in <ledger>/coordination/PROFILE.md
 #      (squash or rebase; a <placeholder> is ignored), else merge
@@ -187,6 +192,96 @@ if [[ $owner_ok -eq 0 && " $owner_branches " == *" $base "* ]]; then
   echo "merge-pr: refused: merges into $base need the owner's approval (PROFILE.md \"Owner approves merges into:\"); ask once, then rerun with --owner-approved"
   exit 1
 fi
+
+# 1b. The Reviewer's pass for this exact head (#149), as the reviewer-verdict hook recorded it in
+# $COORD_HOME/verdicts/<owner>__<repo>__<n>__<head>. --owner-approved does not replace it.
+# Read into a variable, not a heredoc inside "$(...)": macOS bash 3.2 scans such a body for quotes.
+IFS= read -r -d '' VERDICT_PY <<'PY' || true
+import json, os, re, subprocess, sys
+gh, key, head, headref, vdir, prof = sys.argv[1:7]
+LIMIT = 300
+repo, num = key.rsplit("#", 1)
+def refuse(why):
+    print("refuse " + why); sys.exit()
+def passed(n, sha):  # True, False (no pass), None (unreadable)
+    o, r = repo.lower().split("/", 1)
+    p = os.path.join(vdir, f"{o}__{r}__{n}__{sha.lower()}")
+    if not os.path.lexists(p):
+        return False
+    try:
+        with open(p, encoding="utf-8") as f:
+            lines = [l.rstrip() for l in f.read().split("\n")]
+    except (OSError, ValueError):
+        return None
+    return lines[0] == "Verdict: APPROVE" and "head: " + sha.lower() in [l.lower() for l in lines]
+def run(args):
+    try:
+        p = subprocess.run([gh] + args, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as e:
+        return 1, "", str(e)
+    return p.returncode, p.stdout, ((p.stderr or p.stdout).strip().splitlines() or [""])[-1]
+if headref.startswith("backmerge/"):
+    print("ok"); sys.exit()
+if not headref.startswith("release/"):
+    v = passed(num, head)
+    if v is None:
+        refuse(f"cannot read the Reviewer record for {key} at {head[:7]}")
+    if not v:
+        refuse(f"no Reviewer pass recorded for {key} at {head[:7]}: run coordinator:reviewer on this head (or the owner merges in the GitHub UI)")
+    print("ok"); sys.exit()
+# release/*: every PR merged into the integration branch since the last tag has a pass.
+try:
+    m = re.search(r"[Ii]ntegration branch:\**[ \t]*(.*)", open(prof, encoding="utf-8").read()) if prof else None
+except OSError:
+    m = None
+w = re.match(r"[^\s`\"'*,;]+", m.group(1).lstrip(" `\"'*")) if m else None
+integ = w.group(0).rstrip(".") if w and not w.group(0).startswith("<") else ""
+if not integ:
+    refuse(f"{headref} needs --ledger with the profile's Integration branch to check the PRs it releases")
+o, r = repo.split("/", 1)
+q = ('query($o:String!,$r:String!){repository(owner:$o,name:$r){refs(refPrefix:"refs/tags/",first:1,'
+     'orderBy:{field:TAG_COMMIT_DATE,direction:DESC}){nodes{name target{... on Commit{committedDate} '
+     '... on Tag{target{... on Commit{committedDate}}}}}}}}')
+rc, out, err = run(["api", "graphql", "-f", "query=" + q, "-f", "o=" + o, "-f", "r=" + r])
+try:
+    nodes = json.loads(out)["data"]["repository"]["refs"]["nodes"] if rc == 0 else None
+except (ValueError, KeyError, TypeError):
+    nodes = None
+if not isinstance(nodes, list):
+    refuse(f"cannot read the last tag of {repo}: {err or 'not JSON'}")
+tag, since = "", ""
+if nodes:
+    t = nodes[0].get("target") or {}
+    tag = nodes[0].get("name") or "?"
+    since = t.get("committedDate") or (t.get("target") or {}).get("committedDate") or ""
+    if not since:
+        refuse(f"cannot read the date of tag {tag}")
+args = ["pr", "list", "-R", repo, "--base", integ, "--state", "merged", "--limit", str(LIMIT),
+        "--json", "number,headRefOid,headRefName"] + (["--search", "merged:>=" + since] if since else [])
+rc, out, err = run(args)
+try:
+    prs = json.loads(out) if rc == 0 else None
+except ValueError:
+    prs = None
+if not isinstance(prs, list):
+    refuse(f"cannot read the PRs merged into {integ}: {err or 'not JSON'}")
+where = f"into {integ} since {tag}" if tag else f"into {integ} (no tag yet)"
+if len(prs) >= LIMIT:
+    refuse(f"{LIMIT} or more PRs merged {where}: the list is cut off, the owner merges in the GitHub UI")
+if not prs:
+    refuse(f"no PR merged {where}: check the profile's Integration branch")
+miss = [f"#{p.get('number')}" for p in prs if not (p.get("headRefName") or "").startswith("backmerge/")
+        and passed(p.get("number"), p.get("headRefOid") or "") is not True]
+if miss:
+    refuse(f"PRs merged {where} without a readable Reviewer pass: {', '.join(miss)} (review them, or the owner merges in the GitHub UI)")
+print("ok")
+PY
+verdict="$(python3 -I -c "$VERDICT_PY" "$gh" "$key" "$head" "$headref" "$COORD_HOME/verdicts" "$prof")" || die "python3 failed"
+case "$verdict" in
+  ok) ;;
+  refuse\ *) echo "merge-pr: refused: ${verdict#refuse }"; exit 1 ;;
+  *) die "unexpected: $verdict" ;;
+esac
 
 # Record the PR as pending its Next (registered coordinator only) and print the line to send.
 reg_ok=0; [[ -n "$sid" ]] && registration_file "$sid" >/dev/null && reg_ok=1
