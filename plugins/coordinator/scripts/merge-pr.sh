@@ -13,10 +13,9 @@
 #      or its base is a branch the profile's "Owner approves merges into:" line names (none, a
 #      <placeholder> or no line: no branch) and --owner-approved is not given; or, after those,
 #      when no readable Reviewer pass is recorded for that exact head (#149; written only by
-#      hooks/reviewer-verdict.sh; --owner-approved does not replace it). Exempt: heads
-#      backmerge/*; a release/* head needs instead a pass for every PR merged since the last tag
-#      into the profile's "Integration branch:" (all of them with no tag; backmerge/* skipped);
-#      an unreadable or cut-off list, or an empty one, refuses
+#      hooks/reviewer-verdict.sh; --owner-approved does not replace it). Exempt by content (step
+#      1b): a backmerge/* that adds nothing to the default branch, a release/* whose every commit
+#      is reviewed or a version bump; otherwise they need their own pass too
 #   2. `gh pr merge <N> --<method> --delete-branch --match-head-commit <sha>`; the method is
 #      --method, else the first word after "Merge method:" in <ledger>/coordination/PROFILE.md
 #      (squash or rebase; a <placeholder> is ignored), else merge
@@ -195,17 +194,20 @@ fi
 
 # 1b. The Reviewer's pass for this exact head (#149), as the reviewer-verdict hook recorded it in
 # $COORD_HOME/verdicts/<owner>__<repo>__<n>__<head>. --owner-approved does not replace it.
+# Exempt by content, not by name: backmerge/* into the profile's integration branch when
+# compare <default>...<head> is identical or behind; release/* into the default branch when every
+# commit of compare <default>...<head> belongs to a merged PR with a pass, or to an exempt
+# backmerge PR, or changes only CHANGELOG.md, VERSION or the "version" field of package*.json.
+# Anything else, or a list that cannot be read or is cut off, needs the head's own pass.
 # Read into a variable, not a heredoc inside "$(...)": macOS bash 3.2 scans such a body for quotes.
 IFS= read -r -d '' VERDICT_PY <<'PY' || true
 import json, os, re, subprocess, sys
-gh, key, head, headref, vdir, prof = sys.argv[1:7]
-LIMIT = 300
+gh, key, head, headref, vdir, prof, base, default = sys.argv[1:9]
 repo, num = key.rsplit("#", 1)
-def refuse(why):
-    print("refuse " + why); sys.exit()
+low = repo.lower()
 def passed(n, sha):  # True, False (no pass), None (unreadable)
-    o, r = repo.lower().split("/", 1)
-    p = os.path.join(vdir, f"{o}__{r}__{n}__{sha.lower()}")
+    o, r = low.split("/", 1)
+    p = os.path.join(vdir, "%s__%s__%s__%s" % (o, r, n, sha.lower()))
     if not os.path.lexists(p):
         return False
     try:
@@ -214,69 +216,107 @@ def passed(n, sha):  # True, False (no pass), None (unreadable)
     except (OSError, ValueError):
         return None
     return lines[0] == "Verdict: APPROVE" and "head: " + sha.lower() in [l.lower() for l in lines]
-def run(args):
+def api(path, *extra):
     try:
-        p = subprocess.run([gh] + args, capture_output=True, text=True, timeout=60)
+        p = subprocess.run([gh, "api", path] + list(extra), capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError) as e:
-        return 1, "", str(e)
-    return p.returncode, p.stdout, ((p.stderr or p.stdout).strip().splitlines() or [""])[-1]
-if headref.startswith("backmerge/"):
+        raise LookupError(str(e))
+    if p.returncode != 0:
+        raise LookupError(((p.stderr or p.stdout).strip().splitlines() or ["gh api failed"])[-1])
+    try:
+        return json.loads(p.stdout)
+    except ValueError:
+        raise LookupError("not JSON")
+def integ():
+    try:
+        m = re.search(r"[Ii]ntegration branch:\**[ \t]*(.*)", open(prof, encoding="utf-8").read()) if prof else None
+    except OSError:
+        m = None
+    w = re.match(r"[^\s\x60\x22\x27*,;]+", m.group(1).lstrip(" \x60\x22\x27*")) if m else None
+    return w.group(0).rstrip(".") if w and not w.group(0).startswith("<") else ""
+behind = {}
+def behind_default(sha):
+    if sha not in behind:
+        behind[sha] = api("repos/%s/compare/%s...%s" % (repo, default, sha)).get("status") in ("identical", "behind")
+    return behind[sha]
+VERSION_LINE = re.compile(r"[+-]\s*\x22version\x22\s*:\s*\x22[^\x22]*\x22\s*,?\s*")
+def only_release_files(sha):
+    files = api("repos/%s/commits/%s" % (repo, sha)).get("files")
+    if not isinstance(files, list):
+        return False
+    for f in files:
+        name = os.path.basename(f.get("filename") or "")
+        if name in ("CHANGELOG.md", "VERSION"):
+            continue
+        if not re.fullmatch(r"package.*\.json", name) or f.get("status") != "modified" or not f.get("patch"):
+            return False
+        for l in f["patch"].split("\n"):
+            if l[:1] in ("+", "-") and l[:3] not in ("+++", "---") and not VERSION_LINE.fullmatch(l):
+                return False
+    return True
+def exempt():  # "" when exempt, else why not
+    if not headref.startswith(("backmerge/", "release/")):
+        return None
+    if not default:
+        return "default branch unknown"
+    if headref.startswith("backmerge/"):
+        b = integ()
+        if not b or base != b:
+            return "base %s is not the profile's integration branch %s" % (base, b or "(none, --ledger)")
+        return "" if behind_default(head) else "it has commits not on %s" % default
+    if base != default:
+        return "base %s is not the default branch %s" % (base, default)
+    c = api("repos/%s/compare/%s...%s" % (repo, default, head))
+    shas = [x.get("sha") or "" for x in c.get("commits") or []]
+    if int(c.get("total_commits") or 0) > len(shas):
+        return "the commit list is cut off at %d of %s" % (len(shas), c.get("total_commits"))
+    o, r = repo.split("/", 1)
+    prs = {}
+    for i in range(0, len(shas), 50):
+        part = shas[i:i + 50]
+        q = "query{repository(owner:%s,name:%s){%s}}" % (json.dumps(o), json.dumps(r), " ".join(
+            "c%d:object(oid:%s){... on Commit{associatedPullRequests(first:10){nodes{number state headRefName headRefOid baseRefName}}}}"
+            % (j, json.dumps(s)) for j, s in enumerate(part)))
+        data = api("graphql", "-f", "query=" + q)["data"]["repository"]
+        for j, s in enumerate(part):
+            prs[s] = ((data.get("c%d" % j) or {}).get("associatedPullRequests") or {}).get("nodes") or []
+    miss = []
+    for s in shas:
+        ok = False
+        for p in prs[s]:
+            if p.get("state") != "MERGED":
+                continue
+            if passed(p.get("number"), p.get("headRefOid") or "") is True:
+                ok = True
+            elif (p.get("headRefName") or "").startswith("backmerge/") and p.get("baseRefName") == integ() \
+                    and behind_default(p.get("headRefOid") or ""):
+                ok = True
+            if ok:
+                break
+        if not ok and not only_release_files(s):
+            miss.append(s[:7])
+    return "" if not miss else "commits without a reviewed PR: " + ", ".join(miss[:5]) + (" ..." if len(miss) > 5 else "")
+try:
+    why = exempt()
+except (LookupError, KeyError, TypeError, AttributeError) as e:
+    why = "cannot read its commits: %s" % e
+if why == "":
     print("ok"); sys.exit()
-if not headref.startswith("release/"):
-    v = passed(num, head)
-    if v is None:
-        refuse(f"cannot read the Reviewer record for {key} at {head[:7]}")
-    if not v:
-        refuse(f"no Reviewer pass recorded for {key} at {head[:7]}: run coordinator:reviewer on this head (or the owner merges in the GitHub UI)")
+v = passed(num, head)
+if v is True:
     print("ok"); sys.exit()
-# release/*: every PR merged into the integration branch since the last tag has a pass.
+if v is None:
+    print("refuse cannot read the Reviewer record for %s at %s" % (key, head[:7])); sys.exit()
+note = " (%s not exempt: %s)" % (headref, why) if why else ""
 try:
-    m = re.search(r"[Ii]ntegration branch:\**[ \t]*(.*)", open(prof, encoding="utf-8").read()) if prof else None
-except OSError:
-    m = None
-w = re.match(r"[^\s`\"'*,;]+", m.group(1).lstrip(" `\"'*")) if m else None
-integ = w.group(0).rstrip(".") if w and not w.group(0).startswith("<") else ""
-if not integ:
-    refuse(f"{headref} needs --ledger with the profile's Integration branch to check the PRs it releases")
-o, r = repo.split("/", 1)
-q = ('query($o:String!,$r:String!){repository(owner:$o,name:$r){refs(refPrefix:"refs/tags/",first:1,'
-     'orderBy:{field:TAG_COMMIT_DATE,direction:DESC}){nodes{name target{... on Commit{committedDate} '
-     '... on Tag{target{... on Commit{committedDate}}}}}}}}')
-rc, out, err = run(["api", "graphql", "-f", "query=" + q, "-f", "o=" + o, "-f", "r=" + r])
-try:
-    nodes = json.loads(out)["data"]["repository"]["refs"]["nodes"] if rc == 0 else None
-except (ValueError, KeyError, TypeError):
-    nodes = None
-if not isinstance(nodes, list):
-    refuse(f"cannot read the last tag of {repo}: {err or 'not JSON'}")
-tag, since = "", ""
-if nodes:
-    t = nodes[0].get("target") or {}
-    tag = nodes[0].get("name") or "?"
-    since = t.get("committedDate") or (t.get("target") or {}).get("committedDate") or ""
-    if not since:
-        refuse(f"cannot read the date of tag {tag}")
-args = ["pr", "list", "-R", repo, "--base", integ, "--state", "merged", "--limit", str(LIMIT),
-        "--json", "number,headRefOid,headRefName"] + (["--search", "merged:>=" + since] if since else [])
-rc, out, err = run(args)
-try:
-    prs = json.loads(out) if rc == 0 else None
-except ValueError:
-    prs = None
-if not isinstance(prs, list):
-    refuse(f"cannot read the PRs merged into {integ}: {err or 'not JSON'}")
-where = f"into {integ} since {tag}" if tag else f"into {integ} (no tag yet)"
-if len(prs) >= LIMIT:
-    refuse(f"{LIMIT} or more PRs merged {where}: the list is cut off, the owner merges in the GitHub UI")
-if not prs:
-    refuse(f"no PR merged {where}: check the profile's Integration branch")
-miss = [f"#{p.get('number')}" for p in prs if not (p.get("headRefName") or "").startswith("backmerge/")
-        and passed(p.get("number"), p.get("headRefOid") or "") is not True]
-if miss:
-    refuse(f"PRs merged {where} without a readable Reviewer pass: {', '.join(miss)} (review them, or the owner merges in the GitHub UI)")
-print("ok")
+    t, k, h, r = open(os.path.join(vdir, ".last-skip"), encoding="utf-8").readline().strip().split(" ", 3)
+    if k.lower() == key.lower() and h == head.lower():
+        note += "; the Reviewer's last output was skipped: " + r
+except (OSError, ValueError):
+    pass
+print("refuse no Reviewer pass recorded for %s at %s%s: run coordinator:reviewer on this head (or the owner merges in the GitHub UI)" % (key, head[:7], note))
 PY
-verdict="$(python3 -I -c "$VERDICT_PY" "$gh" "$key" "$head" "$headref" "$COORD_HOME/verdicts" "$prof")" || die "python3 failed"
+verdict="$(python3 -I -c "$VERDICT_PY" "$gh" "$key" "$head" "$headref" "$COORD_HOME/verdicts" "$prof" "$base" "$default")" || die "python3 failed"
 case "$verdict" in
   ok) ;;
   refuse\ *) echo "merge-pr: refused: ${verdict#refuse }"; exit 1 ;;
