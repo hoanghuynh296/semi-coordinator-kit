@@ -2,7 +2,8 @@
 # Runtime parity (#55): every hook in hooks/ gets an Antigravity payload and must give exactly one
 # line of JSON in the shape Antigravity reads - its answer, or its documented silence ({},
 # {"decision":"allow"}, {"decision":"stop"}). A hook added without a case here fails the test, and
-# the two hooks.json files must run the same hooks (Antigravity adds only ag-chain.sh). Where the
+# the two hooks.json files must run the same hooks (Antigravity adds only ag-chain.sh and lacks
+# only reviewer-verdict.sh: it has no SubagentStop, #149). Where the
 # runtimes differ on purpose (SKILL.md "What each runtime enforces"), the test pins the difference.
 # Temporary COORDINATOR_HOME and fake gh; the real ones are untouched.
 set -euo pipefail
@@ -51,7 +52,7 @@ cc() { # <name> <hook> <expected: EMPTY | ~substring> <payload>: the Claude Code
 pend() { awk '{printf "%s ", $1}' "$COORDINATOR_HOME/state/$1/pending-next" 2>/dev/null || true; }
 
 echo "--- the two hooks.json files run the same hooks"
-python3 -I - "$hooks/hooks.json" "$plugin/hooks.json" <<'PY' && ok "Claude Code and Antigravity hooks.json name the same hooks (+ ag-chain.sh)" || bad "hooks.json files disagree"
+python3 -I - "$hooks/hooks.json" "$plugin/hooks.json" <<'PY' && ok "Claude Code and Antigravity hooks.json name the same hooks (+ ag-chain.sh, - reviewer-verdict.sh)" || bad "hooks.json files disagree"
 import json, re, sys
 def scripts(path):
     found = set()
@@ -65,7 +66,7 @@ def scripts(path):
     walk(json.load(open(path)))
     return found
 cc, ag = scripts(sys.argv[1]), scripts(sys.argv[2])
-if ag - cc != {"ag-chain.sh"} or cc - ag:
+if ag - cc != {"ag-chain.sh"} or cc - ag != {"reviewer-verdict.sh"}:
     sys.exit(f"Claude Code only: {sorted(cc - ag)}; Antigravity only: {sorted(ag - cc)}")
 PY
 
@@ -159,6 +160,15 @@ ag "ag-chain PreInvocation: PR ready -> one injectSteps" ag-chain.sh '~{"injectS
 ag "ag-chain PreInvocation: quiet -> {}" ag-chain.sh '{}' "$(pre ag-coord 'status?')" $(chain_cmd PreInvocation)
 # shellcheck disable=SC2046
 ag "ag-chain Stop: quiet -> stop" ag-chain.sh '{"decision":"stop"}' "$(stopp ag-coord)" $(chain_cmd Stop)
+
+echo "--- SubagentStop: reviewer-verdict.sh (Claude Code only; full cases in reviewer-verdict-test.sh)"
+RV="Verdict: APPROVE\\nPR: o/r#7\\nHead: abcdef1234567890abcdef1234567890abcdef12"
+ag "reviewer-verdict: Antigravity payload -> {} and no record" reviewer-verdict.sh '{}' \
+  "$(printf '{"conversationId":"ag-coord","agentType":"coordinator:reviewer","last_assistant_message":"%s"}' "$RV")"
+[[ ! -e "$COORDINATOR_HOME/verdicts" ]] && ok "reviewer-verdict: no record on Antigravity (merge-pr.sh refuses there)" || bad "record written on Antigravity"
+cc "reviewer-verdict: Claude Code Reviewer APPROVE -> silent" reviewer-verdict.sh EMPTY \
+  "$(printf '{"session_id":"cc-coord","hook_event_name":"SubagentStop","agent_type":"coordinator:reviewer","last_assistant_message":"%s"}' "$RV")"
+[[ -f "$COORDINATOR_HOME/verdicts/o__r__7__abcdef1234567890abcdef1234567890abcdef12" ]] && ok "reviewer-verdict: Claude Code writes the record" || bad "no record on Claude Code"
 
 echo "--- every hook has a case"
 for f in "$hooks"/*.sh; do
