@@ -4,8 +4,9 @@
 #   - Bash / run_command: `gh pr merge` in any form (--auto too); `gh api` writes to
 #     .../pulls/<n>/merge (-X/--method other than GET, or -f/-F/--field/--raw-field/--input given;
 #     a plain GET is allowed) and calls naming mergePullRequest / enablePullRequestAutoMerge; the
-#     same inside bash -c, sh -c, eval and $(...). Any segment of a list counts. merge-pr.sh is
-#     allowed as its own invocation: its internal `gh pr merge` is not seen here.
+#     same inside bash -c, sh -c, eval, $(...) and a shell reading its input (... | bash). Any
+#     segment of a list counts. merge-pr.sh is allowed as its own invocation: its internal
+#     `gh pr merge` is not seen here.
 #   - mcp__ccd_pr__set_auto_merge unless enabled is false; any MCP tool that merges a pull request
 #     (names ending in merge_pull_request; the hooks.json matchers list the exact names).
 # Quoted text and heredoc bodies that are not executed are never denied (gh issue create --body,
@@ -17,8 +18,9 @@
 # Affected: the registered coordinator session, its subagents included (they share its session
 # id). Unregistered sessions and guard=off: allow.
 # Known gaps: a graphql mutation read from a file, a command name from a variable or quoted apart
-# (g''h), a script file other than merge-pr.sh, curl to the API, git push to the base branch,
-# COORDINATOR_GH or --owner-approved misuse, the web UI.
+# (g''h), gh alias, a script file other than merge-pr.sh, curl to the API, git push to the base
+# branch, COORDINATOR_GH or --owner-approved misuse, the web UI; with neither jq nor python3 the
+# hook cannot read its input and allows.
 set -u
 
 # shellcheck source=lib.sh
@@ -128,15 +130,26 @@ def why(text, depth=0):
                     if w:
                         return w
             elif name in ("sh", "bash", "zsh", "dash", "ksh"):
-                for k in range(i + 1, len(vals)):
+                k, script = i + 1, None
+                while k < len(vals):
                     a = vals[k]
+                    if a in ("-o", "+o", "-O", "+O", "--rcfile", "--init-file"):
+                        k += 2                   # an option with a value
+                        continue
                     if re.match(r"-[a-zA-Z]*c[a-zA-Z]*$", a):
-                        w = why(vals[k + 1], depth + 1) if k + 1 < len(vals) else None
-                        if w:
-                            return w
+                        script = vals[k + 1] if k + 1 < len(vals) else ""
                         break
-                    if not a.startswith("-"):
+                    if a == "--" or not a.startswith(("-", "+")):
+                        script = False if a != "--" or k + 1 < len(vals) else None
                         break                    # a script file
+                    k += 1
+                if script:
+                    w = why(script, depth + 1)
+                    if w:
+                        return w
+                elif script is None and (may_merge.search(text) or re.search(r"\bgh\b", text) and (
+                        gql.search(text) or re.search(r"pulls/\S*/merge", text))):
+                    return "a shell reads a merge from its input"
             elif name == "eval":
                 w = why(" ".join(vals[i + 1:]), depth + 1)
                 if w:

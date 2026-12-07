@@ -56,6 +56,11 @@ for mode in jq python3; do
   c "eval"                                  deny  "eval gh pr merge 6"
   c "eval quoted"                           deny  "eval 'gh api -X PUT repos/o/r/pulls/6/merge'"
   c "bash script file"                      allow "bash scripts/check.sh pr merge"
+  c "bash -o pipefail -c"                   deny  'bash -o pipefail -c "gh pr merge 6"'
+  c "bash +O extglob -c"                    deny  "bash +O extglob -c 'gh pr merge 6'"
+  c "echo | bash"                           deny  'echo "gh pr merge 6" | bash'
+  c "printf | sh -s"                        deny  "printf 'gh api -X PUT repos/o/r/pulls/6/merge' | sh -s"
+  c "bash < file, no merge text"            allow "bash < steps.sh"
   echo "-- gh api"
   c "GET merge endpoint"                    allow "gh api repos/o/r/pulls/6/merge"
   c "explicit GET"                          allow "gh api -X GET repos/o/r/pulls/6/merge"
