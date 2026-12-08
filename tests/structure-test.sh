@@ -570,6 +570,12 @@ head = re.search(r"^\| What \|.*$", part("templates/ROADMAP.md", "## Verificatio
 for col in [c.strip() for c in head.strip("|").split("|")]:
     assert re.search(r"\b" + col + r"\b", rm[rm.index("in the same turn:"):]), f"review-merge: debt column {col}"
 PY
+# Docs-only PRs (#171): heavy jobs skip, docs that are read stay in the paths, one check passes.
+has references/templates/platform-brief.md 'only `\*\.md` or `docs/\*\*` skips heavy test jobs' \
+  && has references/templates/platform-brief.md "tests or the app read stays in that job's paths" \
+  && has references/templates/platform-brief.md 'at least one passing check' \
+  && ok "platform-brief: docs-only PRs skip heavy jobs, one check still passes" \
+  || bad "platform-brief lacks the docs-only CI rule"
 # Packs before "PR ready" (#115): the brief names the packs and runs their lists in rule 4, every
 # pack has the section the rule names, and the lists and the Reviewer's two checks have one home.
 python3 -I - "$plugin" <<'PY' && ok "packs: brief, lists, checklist and Reviewer agree" || bad "packs: a part is missing (see above)"
