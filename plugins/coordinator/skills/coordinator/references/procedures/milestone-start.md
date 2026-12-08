@@ -2,7 +2,7 @@
 
 `<plugin>` and `<session>` are given in the skill's SKILL.md ("Paths").
 
-Start the named milestone or stretch of work. Reread `references/pitfalls.md`.
+Start the named milestone or stretch of work.
 
 1. Take the content and exit criteria from `coordination/ROADMAP.md` (milestone cadence) or
    the top of each unit's backlog (continuous cadence). Split it into issues, one unit each,

@@ -90,6 +90,9 @@ PR already merged, ledgers drifting out of shape.
   current issue at the soft one, at the next safe point at the hard one.
 - What an agent learns about a unit goes into that unit's own docs, in the same PR. A handover
   note carries only what is in flight, never knowledge about the code.
+- Text written to files is short and complete, with nothing redundant: say a thing once, in its
+  home, and point to it elsewhere. A rule a hook, lint or script enforces is not repeated in
+  Markdown; Markdown holds only what code cannot check.
 
 *Prevents:* token burn from sessions waking each other up, and traps that only one session
 knew about being lost when it rotates.

@@ -11,6 +11,18 @@
     `coordination/README.md` names the folder `../<repo>`. Each unit without `semi-design` in
     its Tools: re-run `install-guards.sh --tools "<unit's Tools>" <unit-dir>` and commit
     `.claude/settings.json` and `.claude/lean-tools.lock.json` through a PR.
+  - Lean kit text (#144): each rule is said once, in its home, and pointed to elsewhere; a rule
+    a hook, lint or script enforces is not repeated in Markdown. `SKILL.md` 12.1k → 7.3k
+    characters (the Antigravity table moved to `references/runtimes.md`; the sessions and loop
+    summaries became pointers); `workflow.md` is an index; `review-merge.md` keeps its step
+    numbers, with script-covered steps in one line and fallbacks in an appendix; `sessions.md`
+    is a rule list; `pitfalls.md` is history that no procedure asks to read; the ledger-lint and
+    process-baseline sections point at the scripts' own help; each pack opens with its checklist.
+    Every agent is told that text written to files is short and complete, with nothing
+    redundant. `structure-test.sh` checks homes and pointers instead of copies, and a size
+    budget per file. **Upgrade:** none (a project's own docs that cite `workflow.md` sections or
+    the SKILL "Two runtimes" section now find them in `procedures/`, `sessions.md` and
+    `runtimes.md`).
   - The change history moved from README "Changes" to `CHANGELOG.md`, entries unchanged (#147);
     older entries that say README "Changes" mean this file. **Upgrade:** none.
   - The profile holds choices only (#146). The `PROFILE.md` template says kit defaults apply and

@@ -8,7 +8,8 @@ Usage:
 
 `report` reads Claude Code transcripts (read-only, no network). DIR is a transcript folder, read with
 its subagents. Run it once per product repo. Its output holds numbers, ids and models only: no
-transcript text, titles, branches or paths. Rules (also in references/procedures/token-audit.md):
+transcript text, titles, branches or paths. Both bounds of the window are UTC and in the past, so
+a run can be repeated: measure before a process change and after it with the same command. Rules:
   cost      list-price USD equivalent (PRICES below); a ratio for comparing, not a bill
   calls     one per message id over ALL files; a forked session's copies count in the original
   context   input + cache write + cache read of one call; "over" is more than 250,000
@@ -19,7 +20,21 @@ transcript text, titles, branches or paths. Rules (also in references/procedures
   round     a reviewer launched or resumed on a commit not reviewed before (two reviewers on one
             head are one round); a launch that names no commit counts, and a resume
             that names none counts when it asks for a re-review
-  ready     distinct head SHAs an agent reported as "PR ready" for a PR
+  ready     distinct head SHAs an agent reported as "PR ready" for a PR; it also rises for a red CI
+            or a merge of the base; a "PR ready" with no PR number goes to data.ready_without_pr
+  not attributable  no issue, several, or a title that disagrees with the branch's PR (with the
+            reason); a coordinator's own cost is always here. Issues + not attributable = total.
+            References to another repo are ignored; "PR #12 of o/other" is read as this repo's 12.
+  unpriced  a model without a price is listed under unpriced_calls at cost 0: add it, run again
+  compare   issues of the same kind (feature or fix / hand-written lines: S to 200, M to 600, L to
+            1500, XL), without partial (work outside the window) or unpriced ones:
+            median_issue_cost_complete does both and takes only issues with a merged PR
+  PR size   additions + deletions; GENERATED below is left out (--generated adds a pattern), tests
+            count; release, back-merge and long-lived heads and release titles are excluded
+Limits: a run over several repos without --prs merges equal issue numbers (then only the by-role,
+over-250k and ready figures are usable). Reviews done in a session of their own, and all Antigravity
+work, are not in these transcripts: averages are biased; say so in a report. prs.json holds titles,
+branches and paths: keep it out of git.
 Python 3 standard library only.
 """
 import argparse, collections, datetime, glob, json, os, re, statistics, subprocess, sys

@@ -45,6 +45,7 @@ An older `multi-repo` ledger that is itself the workspace root (units git-ignore
 | Knowledge about a unit's code (traps, commands that work, flaky tests) | that unit's own docs, in the PR that found it | handover notes |
 | What is in flight in one session | `handover/<role>.md` | the ledger |
 | How a machine is set up (paths, auth workarounds, session ids, work windows) | that machine's local memory or the agent brief | every ledger file |
+| A cross-project item | the producer's ledger; the consumer's writes "waits on <project>#N" and nothing more | the consumer's ledger |
 
 ## `COORDINATION.md` shape
 
@@ -114,24 +115,10 @@ copied from somewhere else. Units in `per-issue` mode have no handover file.
 
 ## The ledger lint
 
-`scripts/ledger-lint.sh <ledger-dir>` checks what a machine can check: required files, size
-and line-length budgets, session ids and home paths, decision ids that are cited but not
-defined (`<project>:C-NNN` points at another ledger and is allowed), decisions written as bullets,
-a missing or old `Updated:` date, or one a day behind the last commit. Table rows are exempt from
-the line-length budget. Finished work in `COORDINATION.md` (a line saying merged, released or done) is a
-warning that lists those lines oldest first with each one's age in days: the line's last commit
-(`git blame`; an uncommitted line is new), or the `Updated:` date outside git. A ledger can make
-old finished work an error with `FINISHED_DAYS=<n>` in `.ledger-lint` (default 0, off): then a
-list item older than n days fails, dated by its newest line. Never an error: prose, table rows,
-the Owner queue, an item with "not" before the finished word, or one with a live marker after it
-(waits, open, needs, until, check, `UNVERIFIED`, a `#ref`). A handover note over 150 lines or
-10k characters (`HANDOVER_MAX_LINES`, `HANDOVER_MAX_CHARS`) is a warning: knowledge goes to the
-unit's docs. A "Reviews due" row past its date, with a missing field or with an unreadable date is a
-warning, never an error; so is a "Verification debt" row that has waited on `agent` for more than 14
-days or has no readable `Since` (a table without both columns is not checked). Budgets are set in the environment or in `<ledger>/.ledger-lint` (`KEY=VALUE`). It exits nonzero on errors, and `install-guards.sh <ledger-repo>` installs a
-pre-commit hook that runs a copy of it, so a broken ledger is not committed (re-run
-`install-guards.sh` after upgrading the plugin; without python3 the hook warns and lets the commit through). Procedure `audit.md`
-runs it together with the checks that need judgement and installs the hook where it is missing.
+`bash "<plugin>/scripts/ledger-lint.sh" <ledger-dir>`: what it checks, its budgets and the
+`.ledger-lint` settings are in the script's header. `ledger-commit.sh` runs it; the pre-commit
+hook from `install-guards.sh <ledger-repo>` runs a copy (re-run it after a plugin upgrade).
+`audit.md` adds the checks that need judgement.
 
 ## Committing the ledger
 

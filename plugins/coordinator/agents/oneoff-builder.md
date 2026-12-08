@@ -33,7 +33,8 @@ Rules:
 5. Open the PR yourself into the integration branch, closing the issue. Never merge.
 6. Before every push check the branch's PR state; if it is merged or closed, cut a new branch.
 7. An investigation without code: write the findings into the issue or the PR, not into the
-   coordinator's context; report the link.
+   coordinator's context; report the link. Text you write to files is short and complete, with
+   nothing redundant.
 8. Anything that costs money is the owner's decision: flag it, do not choose it.
 9. Context: past the soft threshold in the brief (default 250k) finish the task but take no
    new one; past the hard one (default 400k) stop at the next safe point, push, write what is
