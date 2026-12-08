@@ -190,7 +190,7 @@ files, review checklist, pitfalls, packs, templates) and two agents: `coordinato
 | `scripts/pre-push-guard.sh` (git pre-push hook) | pushing to a branch whose pull request is already merged or closed; optional local protection of release branches |
 | `scripts/install-guards.sh [--settings] [--tools "<groups>"] [--agent <project>] <repo>...` | installs the pre-push guard in each clone; `--agent` turns on the report guard; `--settings` turns on delete-branch-on-merge on GitHub; `--tools` merges the lean agent tool set (every optional group of `scripts/agent-tools.json` not listed is turned off) into the repo's `.claude/settings.json` |
 
-Runtimes: what each one enforces is listed in SKILL.md "Two runtimes" and pinned by
+Runtimes: what each one enforces is listed in `references/runtimes.md` and pinned by
 `tests/parity-test.sh` (every hook gets an Antigravity payload and must give its answer or its
 documented silence). Claude Code runs the rotation guard from `hooks/hooks.json` (UserPromptSubmit and
 Stop, next to the CI watch reminder and the Next guard). Antigravity runs one command per event,

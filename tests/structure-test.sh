@@ -769,7 +769,7 @@ def flat(f): return " ".join(read(f).split())
 errs = []
 md = sorted(os.path.relpath(f, p) for d in ("skills", "agents", "commands")
             for f in glob.glob(os.path.join(p, d, "**", "*.md"), recursive=True))
-# Said in its home (all of them), at most once anywhere else.
+# Said in its home (all of them); anywhere else only as one pointer in a file allowed below.
 homes = {
     r"short\s+and\s+complete,\s+with\s+nothing\s+redundant": [ref + "principles.md", ref + "templates/unit-brief.md", "agents/oneoff-builder.md"],
     r"Silent:\s+the\s+merge\s+reminder": [ref + "runtimes.md"],
@@ -778,11 +778,17 @@ homes = {
     r"Archive\s+finished\s+sessions": [ref + "sessions.md"],
     r"(?i)same-session\s+cap": [ref + "procedures/review-merge.md", ref + "profile.md"],
 }
+pointers = {  # the pointers allowed today, each at most once
+    r"next\s+owner\s+desktop\s+turn": [ref + "procedures/coordinator-register.md", ref + "procedures/audit.md"],
+    r"Archive\s+finished\s+sessions": [ref + "procedures/audit.md", ref + "pitfalls.md"],
+}
 for rx, hs in homes.items():
     for h in hs:
         if not re.search(rx, read(h)): errs.append(f"{rx}: missing from its home {h}")
     for f in md:
-        if f not in hs and len(re.findall(rx, read(f))) > 1: errs.append(f"{rx}: copied into {f}")
+        if f in hs: continue
+        n = len(re.findall(rx, read(f)))
+        if n > (1 if f in pointers.get(rx, []) else 0): errs.append(f"{rx}: {n}x in {f}, not a home or an allowed pointer")
 # Pointed to: the skill points at the homes it no longer repeats; every file the index names exists.
 for w in ("`references/sessions.md`", "`references/runtimes.md`", "`references/workflow.md`"):
     if w not in flat(sk + "SKILL.md"): errs.append(f"SKILL.md does not point to {w}")
@@ -801,7 +807,7 @@ for f in md:
 # Command files stay thin wrappers (kept: each is a slash entry the owner may type, loaded only
 # when typed); every reference, agent and the skill has a character budget.
 budget = {sk + "SKILL.md": 7500, ref + "workflow.md": 2500, ref + "sessions.md": 8000,
-          ref + "procedures/review-merge.md": 9000, ref + "state-files.md": 9000,
+          ref + "procedures/review-merge.md": 9200, ref + "state-files.md": 9000,
           ref + "pitfalls.md": 12500, ref + "profile.md": 16000}
 for f in md:
     cap = budget.get(f, 600 if f.startswith("commands/") else 5000 if f.startswith("agents/") else 10000)

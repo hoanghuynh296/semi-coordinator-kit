@@ -26,8 +26,10 @@ the "Review" section of `coordination/PROFILE.md` first. Fallbacks: the appendix
 3. **Scope.** The diff stays inside the unit's ownership and the issue's scope; else send it back.
 4. **Reviewer, on every PR and every new head.** Spawn `coordinator:reviewer` with repo, PR,
    head SHA, issue link, risk area and packs, with model and effort per `references/roles.md`,
-   "Model and effort". Its `Verdict: APPROVE` for that head, recorded by a hook, is what
-   `merge-pr.sh` needs; it names its exemptions (`backmerge/*`, `release/*`) when it refuses.
+   "Model and effort". Its `Verdict: APPROVE` for that head is the merge record: the
+   SubagentStop hook writes it, never you, and `merge-pr.sh` merges nothing without it. An exempt
+   back-merge (`backmerge/*`) or release (`release/*`) PR needs no Reviewer run of its own;
+   `merge-pr.sh` checks that by content.
    - Blocking findings → one batched message (with a red CI's failures); the agent fixes on the
      same branch, reports "PR ready" again and waits again: from step 1, with a new CI watch for
      the new head. Fix commits get the Reviewer on the fix range `<old head>..<new head>` with
