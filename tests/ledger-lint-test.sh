@@ -191,8 +191,8 @@ expect_lint "groups: other bullets are not groups" ok "$w/f4" "0 error(s), 1 war
 fresh f3; printf -- '- Group A → v1.0.0 (large): #1\n1. prose\n' >> "$w/f3/coordination/ROADMAP.md"
 expect_lint "groups: a bullet outside the backlog is not checked" ok "$w/f3" "0 error(s), 1 warning(s)"
 
-# Finished work (#57): a warning by default, with each line's age, oldest first; an error only
-# when the ledger sets FINISHED_DAYS. A line's date: its last commit (git blame), else "Updated:".
+# Finished work (#57, #148): an error after FINISHED_DAYS (default 1), and a warning that lists
+# each line's age, oldest first. A line's date: its last commit (git blame), else "Updated:".
 days_ago() { python3 -c "import datetime,sys;print(datetime.date.today()-datetime.timedelta(days=int(sys.argv[1])))" "$1"; }
 gcommit() { # dir days-ago message
   ( cd "$1" && git add -A && GIT_AUTHOR_DATE="$(days_ago "$2")T12:00:00" GIT_COMMITTER_DATE="$(days_ago "$2")T12:00:00" \
@@ -200,8 +200,8 @@ gcommit() { # dir days-ago message
 fresh f1; ( cd "$w/f1" && git init -q . ); gcommit "$w/f1" 30 init
 for n in 1 2 3; do echo "- web PR #1$n merged" >> "$w/f1/COORDINATION.md"; done; gcommit "$w/f1" 12 old
 for n in 4 5 6; do echo "- web PR #1$n merged" >> "$w/f1/COORDINATION.md"; done; gcommit "$w/f1" 3 newer
-expect_lint "default: old finished lines are a warning only" ok "$w/f1" "0 error(s)"
-expect_lint "the warning gives each line's age, oldest first" ok "$w/f1" "oldest first: line 3 (30 days), line 36 (12 days)"
+expect_lint "default: old finished lines are errors" fail "$w/f1" "6 error(s)"
+expect_lint "the warning gives each line's age, oldest first" fail "$w/f1" "oldest first: line 3 (30 days), line 36 (12 days)"
 printf 'FINISHED_DAYS=7\n' > "$w/f1/.ledger-lint"
 expect_lint "FINISHED_DAYS=7: finished item older than 7 days is an error" fail "$w/f1" "COORDINATION.md:36: finished work 12 days old"
 expect_lint "the error names the FINISHED_DAYS=0 escape" fail "$w/f1" "set FINISHED_DAYS=0 in .ledger-lint"
@@ -238,21 +238,39 @@ expect_lint "an uncommitted finished item is new" ok "$w/f3" "0 error(s)"
 # outside git: dated by "Updated:"
 fresh f4; sed -i.bak "s/^Updated: .*/Updated: $(days_ago 9)/" "$w/f4/COORDINATION.md"; rm "$w/f4/COORDINATION.md.bak"
 echo "- web PR #12 merged" >> "$w/f4/COORDINATION.md"
-expect_lint "outside git, default: no error" ok "$w/f4" "0 error(s)"
+expect_lint "outside git, default: dated by Updated:" fail "$w/f4" "finished work 9 days old"
 printf 'FINISHED_DAYS=7\n' > "$w/f4/.ledger-lint"
 expect_lint "outside git, FINISHED_DAYS=7: dated by Updated:" fail "$w/f4" "finished work 9 days old"
 
-# Handover notes over 150 lines or 10k characters are a warning (#57).
+# Handover notes over 150 lines or 10k characters are an error (#57, #148).
 fresh h1; for i in $(seq 1 151); do echo "- line $i" >> "$w/h1/coordination/handover/web.md"; done
-expect_lint "handover over 150 lines is a warning" ok "$w/h1" "knowledge goes to the unit's docs"
+expect_lint "handover over 150 lines is an error" fail "$w/h1" "error: coordination/handover/web.md: 151 lines,"
+expect_lint "the handover error gives the budget and the fix" fail "$w/h1" "budget 150 lines / 10000 characters; knowledge goes to the unit's docs"
+printf 'HANDOVER_ERROR=0\n' > "$w/h1/.ledger-lint"
+expect_lint "HANDOVER_ERROR=0 keeps it a warning" ok "$w/h1" "0 error(s), 2 warning(s)"
 printf 'HANDOVER_MAX_LINES=200\n' > "$w/h1/.ledger-lint"
 expect_lint "HANDOVER_MAX_LINES from .ledger-lint" ok "$w/h1" "1 warning(s)"
 fresh h2; python3 -c "print('x' * 10001)" > "$w/h2/coordination/handover/coordinator.md"
-expect_lint "handover over 10k characters is a warning" ok "$w/h2" "10002 characters"
+expect_lint "handover over 10k characters is an error" fail "$w/h2" "10002 characters"
 out="$(HANDOVER_MAX_CHARS=20000 bash "$scripts/ledger-lint.sh" "$w/h2" 2>&1)"
 [[ "$out" != *"unit's docs"* ]] && { pass=$((pass+1)); echo "PASS HANDOVER_MAX_CHARS from the environment"; } || { failn=$((failn+1)); echo "FAIL HANDOVER_MAX_CHARS env: $out"; }
 fresh h3; for i in $(seq 1 150); do echo "- line $i" >> "$w/h3/coordination/handover/web.md"; done
 expect_lint "handover at 150 lines is clean" ok "$w/h3" "1 warning(s)"
+
+# --changed (#148): the two rules are errors only for the files named on stdin.
+changed() { # name ok|fail dir needle file...
+  local name="$1" want="$2" dir="$3" needle="$4" out rc=0 got=ok; shift 4
+  out="$({ [[ $# -eq 0 ]] || printf '%s\0' "$@"; } | bash "$scripts/ledger-lint.sh" --changed "$dir" 2>&1)" || rc=$?
+  [[ $rc -eq 0 ]] || got=fail
+  if [[ "$got" == "$want" && "$out" == *"$needle"* ]]; then pass=$((pass+1)); echo "PASS $got $name"
+  else failn=$((failn+1)); printf 'FAIL got %s want %s (%s): %s\n%s\n' "$got" "$want" "$needle" "$name" "$out"; fi
+}
+rm "$w/f4/.ledger-lint"; for i in $(seq 1 151); do echo "- line $i"; done > "$w/f4/coordination/handover/web.md"
+changed "--changed with no names: both rules warn" ok "$w/f4" "0 error(s), 4 warning(s)"
+changed "--changed: only other files named" ok "$w/f4" "0 error(s)" src/app.js coordination/ROADMAP.md coordination/handover/gone.md
+changed "--changed: the note is in the commit" fail "$w/f4" "1 error(s)" coordination/handover/web.md
+changed "--changed: COORDINATION.md is in the commit" fail "$w/f4" "error: COORDINATION.md:" COORDINATION.md
+expect_lint "without --changed both are errors" fail "$w/f4" "2 error(s)"
 
 # "Reviews due" in ROADMAP.md (#109): warnings only. "1 warning(s)" is the unfilled profile alone.
 past="$(days_ago 5)"; today="$(days_ago 0)"; future="$(days_ago -30)"

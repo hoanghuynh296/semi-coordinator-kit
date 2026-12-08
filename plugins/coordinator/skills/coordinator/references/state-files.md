@@ -118,6 +118,8 @@ copied from somewhere else. Units in `per-issue` mode have no handover file.
 `bash "<plugin>/scripts/ledger-lint.sh" <ledger-dir>`: what it checks, its budgets and the
 `.ledger-lint` settings are in the script's header. `ledger-commit.sh` runs it; the pre-commit
 hook from `install-guards.sh <ledger-repo>` runs a copy (re-run it after a plugin upgrade).
+An oversized handover note or a finished-work item left in `COORDINATION.md` blocks the commit
+that changes that file (`HANDOVER_ERROR=0`, `FINISHED_DAYS=0` turn these off).
 `audit.md` adds the checks that need judgement.
 
 ## Committing the ledger

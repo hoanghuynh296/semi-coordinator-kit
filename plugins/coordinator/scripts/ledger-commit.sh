@@ -2,8 +2,8 @@
 # Lint, commit, rebase and push a coordination ledger in one call, with one line of output.
 # Usage: ledger-commit.sh <ledger-dir> "<commit message>" [path...]
 #
-#   1. runs ledger-lint.sh on <ledger-dir>; on errors prints only the error lines and the
-#      summary, commits nothing, exit 1
+#   1. runs ledger-lint.sh on <ledger-dir> with the changed files under the paths of step 2
+#      (--changed); on errors prints only the error lines and the summary, commits nothing, exit 1
 #   2. stages the ledger paths only (new, changed and deleted files): COORDINATION.md and
 #      coordination/ under <ledger-dir>, plus each extra path given (relative to <ledger-dir>,
 #      e.g. handbook/), and commits just those (the pre-commit hook, when installed, runs the
@@ -19,10 +19,11 @@
 # pushed. Works the same from any shell (Claude Code Bash, Antigravity run_command).
 #
 # Exit: 0 done, 1 lint errors, 2 usage or not a git repo, 3 rebase conflict (rebase aborted,
-# the commit stays local), 4 push refused or failed, 5 commit failed (hook or git error).
+# the commit stays local), 4 push refused or failed, 5 commit failed (hook or git error,
+# including a failed list of the changed files).
 set -euo pipefail
 
-usage() { sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]] && usage
 [[ $# -ge 2 && -n "$2" ]] || usage
 dir="$1"; msg="$2"; shift 2
@@ -30,9 +31,33 @@ dir="$1"; msg="$2"; shift 2
 git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
   || { echo "ledger-commit: not a git repository: $dir" >&2; exit 2; }
 
+# The ledger paths that exist or that git knows (a deleted file is still known).
+paths=()
+for p in COORDINATION.md coordination "$@"; do
+  p="${p%/}"; [[ -n "$p" ]] || continue
+  if [[ -e "$dir/$p" || -n "$(git -C "$dir" ls-files -- "$p" 2>/dev/null)" ]]; then
+    paths+=("$p")
+  fi
+done
+# The files in this commit, read before staging, relative to <ledger-dir>. No pipe: a failed
+# git status must stop here, not lint an empty list.
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/ledger-commit.XXXXXX")"
+trap 'rm -rf "${tmp:?}"' EXIT
+: >"$tmp/status"
+if [[ ${#paths[@]} -gt 0 ]]; then
+  git -C "$dir" status --porcelain -z --untracked-files=all -- "${paths[@]}" >"$tmp/status" \
+    || { echo "ledger-commit: cannot list the changed files; nothing committed"; exit 5; }
+fi
+prefix="$(git -C "$dir" rev-parse --show-prefix)"
+while IFS= read -r -d '' rec; do
+  name="${rec:3}"
+  case "${rec:0:2}" in *R*|*C*) IFS= read -r -d '' _ || true ;; esac  # then the old name
+  if [[ "$name" == "$prefix"* ]]; then printf '%s\0' "${name#"$prefix"}"; fi
+done <"$tmp/status" >"$tmp/names"
+
 here="$(cd "$(dirname "$0")" && pwd -P)"
 lint_rc=0
-lint_out="$(bash "$here/ledger-lint.sh" "$dir" 2>&1)" || lint_rc=$?
+lint_out="$(bash "$here/ledger-lint.sh" --changed "$dir" <"$tmp/names" 2>&1)" || lint_rc=$?
 if [[ $lint_rc -ne 0 ]]; then
   if [[ $lint_rc -eq 1 ]]; then
     printf '%s\n' "$lint_out" | grep -E '^(error:|ledger-lint:)' || printf '%s\n' "$lint_out"
@@ -44,14 +69,6 @@ if [[ $lint_rc -ne 0 ]]; then
 fi
 warns="$(printf '%s\n' "$lint_out" | grep -c '^warning:' || true)"
 
-# The ledger paths that exist or that git knows (a deleted file is still known).
-paths=()
-for p in COORDINATION.md coordination "$@"; do
-  p="${p%/}"; [[ -n "$p" ]] || continue
-  if [[ -e "$dir/$p" || -n "$(git -C "$dir" ls-files -- "$p" 2>/dev/null)" ]]; then
-    paths+=("$p")
-  fi
-done
 [[ ${#paths[@]} -gt 0 ]] || { echo "ledger-commit: no ledger paths in $dir" >&2; exit 2; }
 git -C "$dir" add -A -- "${paths[@]}" >/dev/null
 files="$(git -C "$dir" diff --cached --name-only -- "${paths[@]}" | wc -l | tr -d ' ')"
