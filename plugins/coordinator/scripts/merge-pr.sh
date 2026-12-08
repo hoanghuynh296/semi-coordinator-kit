@@ -213,9 +213,7 @@ for i in v.get("closingIssuesReferences") or []:
 # HTML comments and code are replaced by a non-space placeholder; other keywords with a ref,
 # and a ref after a counted one with no joiner, are "unsure": named, never closed.
 body = (v.get("body") or "").replace("\r\n", "\n")
-body = re.sub(r"(?s)<!--.*?(?:-->|\Z)", "\x00", body)
-body = re.sub(r"(?s)(```|~~~).*?(\1|\Z)", "\x00", body)
-body = re.sub(r"`[^`\n]*`", "\x00", body)
+body = re.sub(r"(?s)<!--.*?(?:-->|\Z)|(```|~~~).*?(?:\1|\Z)|`[^`\n]*`", "\x00", body)  # one pass: first opener wins
 ref = r"(?:[\w.-]+/[\w.-]+)?#\d+\b"
 kw = r"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\b:?[ \t]+"
 chain = re.compile(r"(?i)" + kw + "(" + ref + r"(?:(?:[ \t]*,[ \t]*(?:and[ \t]+)?|[ \t]+and[ \t]+)(?:" + kw + ")?" + ref + ")*)")

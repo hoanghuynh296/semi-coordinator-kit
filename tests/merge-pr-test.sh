@@ -134,6 +134,8 @@ closes "list item with two refs closes both" $'- Fixes #12, #13' "o/r#12, o/r#13
 closes "keyword joined by and closes both" 'Closes #12 and fixes #13' "o/r#12, o/r#13"
 closes "colon, owner/repo ref and CRLF close" $'Closes: #12\r\n- Fixes o/r#13' "o/r#12, o/r#13"
 closes "numbered item, 3 spaces, ', and' close" $'   1. Resolves #12, and o2/x#4' "o/r#12, o2/x#4"
+closes "a <!-- in inline code opens no comment" $'Use `<!--` here\nCloses #12' "o/r#12"
+closes "a <!-- in a fence opens no comment" $'```\n<!--\n```\nCloses #12' "o/r#12"
 # nothing <name> <body> [note needle]: no close at all; the note is exactly the needle, or absent
 nothing() {
   body_case "$2"; run o/r 7 abcdef1 --session $SID
