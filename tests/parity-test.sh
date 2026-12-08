@@ -4,7 +4,7 @@
 # {"decision":"allow"}, {"decision":"stop"}). A hook added without a case here fails the test, and
 # the two hooks.json files must run the same hooks (Antigravity adds only ag-chain.sh and lacks
 # only reviewer-verdict.sh: it has no SubagentStop, #149). Where the
-# runtimes differ on purpose (SKILL.md "What each runtime enforces"), the test pins the difference.
+# runtimes differ on purpose (`references/runtimes.md`), the test pins the difference.
 # Temporary COORDINATOR_HOME and fake gh; the real ones are untouched.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
