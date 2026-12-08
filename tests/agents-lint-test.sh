@@ -41,6 +41,8 @@ unit link; rm "$w/link/CLAUDE.md"; ln -s AGENTS.md "$w/link/CLAUDE.md"
 run "$w/link"; has "a link to AGENTS.md counts" "0 warning(s)"
 unit dot; rm "$w/dot/CLAUDE.md"; mkdir "$w/dot/.claude"; printf 'Rules: @../AGENTS.md\n' >"$w/dot/.claude/CLAUDE.md"
 run "$w/dot"; has ".claude/CLAUDE.md with a relative import counts" "0 warning(s)"
+unit hop; printf '@docs/a.md\n' >"$w/hop/CLAUDE.md"; mkdir "$w/hop/docs"; printf '@../AGENTS.md\n@a.md\n' >"$w/hop/docs/a.md"
+run "$w/hop"; has "an import through another file counts" "0 warning(s)"
 unit noagents; rm "$w/noagents/AGENTS.md"
 run "$w/noagents"; has "AGENTS.md missing" "AGENTS.md: missing"
 

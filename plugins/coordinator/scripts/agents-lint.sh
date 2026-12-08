@@ -155,8 +155,8 @@ def contradictions(lines):
                     seen.add((rule, line))
                     yield line, rule, " ".join(m.group(0).split())
 
-def imports(path, target):
-    """Whether this CLAUDE.md pulls in the target file."""
+def imports(path, target, hops=4):
+    """Whether this file pulls in the target file (Claude Code follows imports four hops deep)."""
     if os.path.realpath(path) == os.path.realpath(target):
         return True
     with open(path, encoding="utf-8", errors="replace") as fh:
@@ -167,6 +167,8 @@ def imports(path, target):
     for ref in re.findall(r"(?<!\S)@(\S+)", text):
         full = os.path.join(os.path.dirname(path), os.path.expanduser(ref.rstrip(".,;:)")))
         if os.path.realpath(full) == os.path.realpath(target):
+            return True
+        if hops > 1 and os.path.isfile(full) and imports(full, target, hops - 1):
             return True
     return False
 
