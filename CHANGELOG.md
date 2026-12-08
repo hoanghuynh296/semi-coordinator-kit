@@ -1,6 +1,8 @@
 # Changelog
 
-- **Unreleased**:
+- **0.17.1** (2026-12-08): a patch release: `merge-pr.sh` reads the release branch from the
+  profile and closes fewer issues by mistake; docs-only PRs skip heavy test jobs. Upgrade each
+  machine with `claude plugin marketplace update semi`, then each item's note.
   - The `merge-pr.sh` exemptions use the release branch, not the GitHub default branch (#165): the
     first word after `Release branch:` in the profile (read with `--ledger`). A `backmerge/*` is
     compared with it, a `release/*` must target it, so back-merge and release PRs are also exempt
@@ -9,6 +11,16 @@
     another lookup error means not exempt. The branch needs no protection: the profile is
     trusted. Closing linked issues still follows the default branch. **Upgrade:** none (check the
     profile's `Release branch:` line names the real release branch). Way back: revert.
+  - Off the default branch, `merge-pr.sh` counts a closing keyword in the PR body only at a line
+    start (optionally after a list marker), with the refs joined to it by `,` or `and`; HTML
+    comments are skipped like code. Other keyword refs are named, not closed:
+    `; not closed (unsure): <refs>` (#167). **Upgrade:** none (write `Closes #N` on its own line;
+    check any ref named as unsure and close it by hand if meant).
+  - The platform brief's CI rules: a PR touching only `*.md` or `docs/**` skips heavy test jobs,
+    docs that tests or the app read stay in that job's paths, and at least one check must still
+    pass (#171). **Upgrade (each project, optional):** adjust its CI paths to match.
+  - The `challenge-before-plan` rule trial passage matches the docs again, and the tests check
+    every trial's passages (#173). **Upgrade:** none.
 - **0.17.0** (2026-12-08): a project-folder layout with the ledger repo beside the unit repos,
   leaner kit text, a profile that holds choices only, and the change history in this file. To
   upgrade, run the ordered list at the end of this entry.
