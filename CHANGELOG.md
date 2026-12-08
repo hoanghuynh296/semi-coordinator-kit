@@ -1,6 +1,8 @@
 # Changelog
 
-- **0.17.0** (not released yet):
+- **0.17.0** (2026-12-08): a project-folder layout with the ledger repo beside the unit repos,
+  leaner kit text, a profile that holds choices only, and the change history in this file. To
+  upgrade, run the ordered list at the end of this entry.
   - Project-folder layout (#145): a project folder holds the unit repos with the ledger repo
     beside them (`references/state-files.md`, `kickoff`, `coordinator-register`). The
     SessionStart unit hint now fires for a repo beside its ledger (and in its
@@ -37,6 +39,22 @@
     the spending rule. Keep every line that differs from the default, and the lines scripts read:
     `Merge method:`, `Owner approves merges into:`, `Repos without PR CI:`. Re-run
     `install-guards.sh <ledger-dir>` (the pre-commit hook runs a copy of the lint).
+  - **Upgrade to 0.17.0 (each machine, then each project; from 0.16.1).** In this order:
+    1. Each machine: `claude plugin marketplace update semi`. Antigravity: run
+       `bash plugins/coordinator/scripts/ag-install.sh`, then `ag-install.sh --check` must say `ok`.
+    2. Each project: nothing has to move. A unit repo beside a ledger not named
+       `<repo>-coordination`: its row in `coordination/README.md` names the folder `../<repo>`.
+    3. Each unit without `semi-design` in its Tools: re-run
+       `install-guards.sh --tools "<unit's Tools>" <unit-dir>` and commit `.claude/settings.json`
+       and `.claude/lean-tools.lock.json` through a PR.
+    4. Optional, each ledger: delete from `PROFILE.md` what only repeats a kit default (the
+       "profile holds choices only" item above lists it and the lines to keep).
+    5. Each ledger: re-run `install-guards.sh <ledger-dir>` (the pre-commit hook runs a copy of
+       the lint).
+    6. A project's own docs that cite `workflow.md` sections or the SKILL "Two runtimes" section:
+       point them at `procedures/`, `sessions.md` and `runtimes.md`.
+    7. Rotate every running coordinator session: it keeps the old kit until it restarts.
+    8. Each project: set `Kit: 0.17.0` in `COORDINATION.md` (`audit.md` step 14).
 - **0.16.1** (2026-12-07): a patch release: a repo without PR CI can be merged (#164). Before,
   `merge-pr.sh` refused a PR with no checks and the merge guard denied a direct merge, so only the
   owner could merge, in the GitHub UI.
