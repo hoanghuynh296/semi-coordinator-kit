@@ -1,6 +1,11 @@
 # Changelog
 
 - **Unreleased**
+  - A bare issue or PR number (`#N`, `repo#N`, `owner/repo#N`) in a registered coordinator's final
+    message is counted by a Stop hook (`bare-refs.sh`; it never blocks), and the next prompt gets
+    one line asking for `[repo#N](url "title")` (#151). Code, links, URLs, entities, CSS hex
+    colours and `C#` are not counted. No reminder on Antigravity. **Upgrade:** none. Way back:
+    revert.
   - Ledger lint (#148): an oversized handover note and a finished-work item are now errors
     (`FINISHED_DAYS` default 1, was off; new `HANDOVER_ERROR`, default 1) for files in the commit,
     warnings for the rest. `ledger-commit.sh` and the pre-commit hook pass their file list

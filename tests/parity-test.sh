@@ -152,6 +152,11 @@ ag "rotation-guard prompt: -> {}"      rotation-guard.sh '{}' "$(pre ag-coord 's
 ag "rotation-guard stop: -> stop"      rotation-guard.sh '{"decision":"stop"}' "$(stopp ag-coord)" stop
 ag "rotation-guard unregistered: -> {}" rotation-guard.sh '{}' "$(pre ag-other 'status?')" prompt
 
+echo "--- Stop and PreInvocation: bare-refs.sh (no final text on Antigravity: records and reminds nothing)"
+ag "bare-refs stop: -> stop"  bare-refs.sh '{"decision":"stop"}' "$(printf '{"conversationId":"ag-coord","hookEventName":"Stop","last_assistant_message":"see #1"}')" stop
+[[ ! -e "$COORDINATOR_HOME/state/ag-coord/bare-refs" ]] && ok "bare-refs: nothing recorded on Antigravity" || bad "bare-refs recorded on Antigravity"
+ag "bare-refs prompt: -> {}"  bare-refs.sh '{}' "$(pre ag-coord 'status?')" prompt
+
 echo "--- ag-chain.sh with the commands of Antigravity's hooks.json"
 chain_cmd() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1]))["coordinator-hooks"][sys.argv[2]]; print(d[0]["command"].split("ag-chain.sh ",1)[1])' "$plugin/hooks.json" "$1"; }
 # shellcheck disable=SC2046

@@ -4,6 +4,7 @@ Output contracts (ledger, `ledger-lint.sh`, issues, PRs, `PR ready:`, `Draft rea
 
 - Silent: the merge reminder and the Next-sent note (the Stop guard still blocks): send the Next unprompted (`review-merge.md` step 9).
 - No builder exemption in the edit guard (a builder needs `--no-guard`), no merge let-through in the rotation guard, no Reviewer record (the owner merges in the UI).
+- No bare-number reminder (`bare-refs.sh`): the Stop payload has no final text.
 - `UNVERIFIED` whether PreInvocation hooks run (CI-watch reminder, rotation line): run `ci-watch.sh` on every `PR ready:`; measure per `coordinator-register.md` step 9.
 
 Primitives:
