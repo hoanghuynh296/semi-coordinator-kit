@@ -38,43 +38,11 @@ so expensive?").
 
 ## Process baseline (`process-report.py`)
 
-Measure before a process change, then again after it, with the same command. One product repo at
-a time; both bounds of the window are UTC and in the past, so the run can be repeated.
+Measure before a process change and after it, with the same command, one product repo at a time
+(what each figure means and its limits: `process-report.py --help`):
 
 ```sh
 python3 -I <plugin>/scripts/process-report.py fetch <owner/repo> --since <a week before> --out <scratch>/prs.json
 python3 -I <plugin>/scripts/process-report.py report ~/.claude/projects/<slug of the repo>* \
   --since <ISO, Z> --until <ISO, Z> --prs <scratch>/prs.json [--json]
 ```
-
-- `prs.json` holds titles, branches and paths: keep it out of git. The report holds numbers, PR and
-  issue numbers, short session ids and models only.
-- **Cost** is the list-price equivalent in USD (the script's `PRICES`), for comparing. A model
-  without a price is listed under `unpriced_calls` at cost 0; add it and run again.
-  `token-report.py` prices from the same table, 1-hour cache writes at 2x input.
-- **Issue**: the session title when the call was made, so a same-session Next is split. No issue,
-  several, or a title that disagrees with the branch's PR goes to "not attributable", with the
-  reason. A coordinator's own cost is always there. A subagent follows the session that launched it;
-  one launched by a coordinator (its Reviewer) goes to its PR's issue when that PR names exactly one,
-  else to "not attributable". References to another repo are ignored ("Closes o/other#3"); a
-  "PR #12 of o/other" is taken as this repo's PR 12. Linked-issue lists may be separated by `,` `&`
-  `/` `+` `;`, "and", "or" or a space, with a note in parentheses after a number. Issues + not
-  attributable = total.
-- **Whole group**: a run over several repos' transcripts without `--prs` merges equal issue
-  numbers of different repos. Then only the by-role, over-250k and ready figures are usable; run
-  once per repo for anything per issue. A "PR ready" report with no PR number is counted in
-  `ready_without_pr` under `data`, not as a PR.
-- **Compare** issues of the same `kind` (feature or fix / hand-written lines: S to 200, M to 600,
-  L to 1500, XL) and leave out those marked `partial` (work outside the window) or
-  `unpriced`. `median_issue_cost_complete` does both and takes only issues with a merged PR.
-- **PR size**: additions + deletions. Generated = lockfiles, generated / snapshot / dist / vendor
-  folders, `*.gen.*`, `*.min.*`, `.snap .csv .tsv .jsonl .svg .map`, `openapi.json` (`--generated`
-  adds a pattern). Tests count. Excluded: a `release/`, `release-<version>` or `backmerge` head, a
-  long-lived branch as the head (develop into main, main into develop), and titles that name a
-  release version, a back-merge or "Merge main into ...".
-- **Review rounds**: Reviewer launches and resumes that name a commit not named before for that PR.
-  A launch that names no commit counts as a round; a resume that names none counts only when it asks
-  for a re-review. **Ready
-  heads**: distinct head SHAs reported "PR ready"; it also rises for a red CI or a merge of the base.
-  Reviews done in a session of their own are not seen. Antigravity work is not in these transcripts
-  at all: its issues look cheaper or are missing, so averages are biased. Say so in a report.
