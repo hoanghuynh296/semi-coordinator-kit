@@ -78,7 +78,8 @@ committed with `bash "<plugin>/scripts/ledger-commit.sh" <ledger> "<message>" [p
 2. **Hand out:** ONE issue per agent, one full lifecycle (`templates/unit-brief.md`), session or
    subagent per `references/sessions.md`. A unit with unblocked backlog never idles.
 3. **Review and merge:** `review-merge.md`, on every "PR ready" in that turn.
-4. **Release:** `milestone-close.md` when a group is complete or its ceiling is reached.
+4. **Release:** `milestone-close.md` when a group is complete; at the safety ceiling no new
+   feature issue for that unit until the group is split or finished (`review-merge.md` step 8).
 5. **Keep state:** ledger committed after every merge, decision, release, session change and
    owner answer; `audit.md` once per working day.
 

@@ -62,8 +62,8 @@ and archive friction, subagents cannot be steered by the owner and end with the 
   sessions only` / `subagent for <kinds>`) wins over this default.
 - **Too large for a subagent** (a risk area, over about 150k, a design decision, several
   rounds): the builder pushes what it has, opens or updates its PR and reports `blocked: needs a
-  session` with the link; the coordinator starts a session on that PR's branch.
-- **Unfinished builder** (partial, or no PR link and head SHA): resume it; no review.
+  session` with the link; the coordinator starts a session with that PR link in its prompt (same branch).
+- **Unfinished builder** (partial, or no PR link and head SHA): resume it; no review or merge.
 - **Fix rounds on a subagent PR:** resume the same subagent with the findings (`SendMessage` to
   its agent id; Antigravity `send_message`); gone → a fresh `oneoff-builder` with the PR link
   and the findings only.

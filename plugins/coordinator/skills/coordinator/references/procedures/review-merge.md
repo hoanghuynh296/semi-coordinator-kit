@@ -41,8 +41,9 @@ the "Review" section of `coordination/PROFILE.md` first. Fallbacks: the appendix
    - Non-blocking → a new issue, or a line under "Ideas" in `ROADMAP.md`.
 5. **Manual checks** the profile lists for this unit. `Draft: required` → the PR links the
    issue's `Draft approved: <date>` and has no `_draft` route or fixtures left (`packs/ui-product.md`;
-   a "Draft ready" report is not a PR: no watch). Not done → merge only if the profile defers
-   it to release time, with a "Verification debt" row in `ROADMAP.md` (Unit, Since today, Waits on).
+   a "Draft ready" report is not a PR: no watch). Done → say what you checked. Not done → merge
+   only if the profile defers it to release time: the merge note says `UNVERIFIED: <what>`, with
+   a "Verification debt" row in `ROADMAP.md` (Unit, Since today, Waits on).
    **Live proof** (a change built on an outside integration; no line in the issue → set it now,
    `ticket.md`, "Live proof"):
    - `PR` → the evidence is in the PR and passes `references/review-checklist.md`, "Live proof";

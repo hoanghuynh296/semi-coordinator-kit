@@ -46,7 +46,7 @@ Register this session as coordinator. Input: the ledger folder and, optionally, 
 9. Rotation check: the rotation guard hook measures this session's context on every owner turn
    (Claude Code: UserPromptSubmit and Stop; Antigravity: PreInvocation and Stop). On a runtime
    where the kit's hooks do not run, and on Antigravity while its PreInvocation hook is
-   `UNVERIFIED` (SKILL.md "Two runtimes"), measure yourself once per owner turn:
+   `UNVERIFIED` (`references/runtimes.md`), measure yourself once per owner turn:
    `bash "<plugin>/scripts/check-context.sh" --role coordinator --profile <ledger> <session>`;
    `SOFT`: rotate at the next owner desktop turn, `HARD`: rotate in this turn (`handover.md`).
 
