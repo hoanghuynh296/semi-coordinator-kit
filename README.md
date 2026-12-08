@@ -235,7 +235,7 @@ plugins/coordinator/
   .claude-plugin/plugin.json
   skills/coordinator/SKILL.md
   skills/token-audit/SKILL.md
-  skills/coordinator/references/{principles,profile,workflow,sessions,roles,state-files,review-checklist,pitfalls,token-economy}.md
+  skills/coordinator/references/{principles,profile,workflow,sessions,runtimes,roles,state-files,review-checklist,pitfalls,token-economy}.md
   skills/coordinator/references/procedures/*.md            (one per command; the skill routes to them)
   skills/coordinator/references/packs/{saas-multitenant,artifact-contracts,ui-product}.md
   skills/coordinator/references/templates/*.md
