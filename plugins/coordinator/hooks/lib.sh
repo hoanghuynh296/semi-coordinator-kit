@@ -88,6 +88,8 @@ reg_values() {
 #                  "<owner/repo>#<N> <UTC time>" (the key is the first field)
 #   stop-blocks    how many times next-guard.sh has blocked in the current turn
 #   rotation-blocks  the same for rotation-guard.sh
+#   bare-refs      "<count> <example>" of bare issue/PR numbers, until the next prompt; bare-refs-turn
+#                  the refs counted in this turn (both bare-refs.sh)
 state_dir() {
   local sid="$1"
   [[ "$sid" =~ ^[A-Za-z0-9_-]+$ ]] || return 1

@@ -46,8 +46,8 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "bash ./hooks/ag-chain.sh prompt ci-watch-reminder.sh rotation-guard.sh:prompt kit-notice.sh stall-notice.sh",
-        "timeout": 55
+        "command": "bash ./hooks/ag-chain.sh prompt ci-watch-reminder.sh rotation-guard.sh:prompt kit-notice.sh stall-notice.sh bare-refs.sh:prompt",
+        "timeout": 65
       }
     ],
     "SessionStart": [
@@ -59,8 +59,8 @@
     "Stop": [
       {
         "type": "command",
-        "command": "bash ./hooks/ag-chain.sh stop next-guard.sh rotation-guard.sh:stop report-guard.sh",
-        "timeout": 60
+        "command": "bash ./hooks/ag-chain.sh stop next-guard.sh rotation-guard.sh:stop report-guard.sh bare-refs.sh:stop",
+        "timeout": 70
       }
     ]
   }

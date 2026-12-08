@@ -1,5 +1,11 @@
 # Changelog
 
+- **Unreleased**
+  - A bare issue or PR number (`#N`, `repo#N`, `owner/repo#N`) in a registered coordinator's final
+    message is counted by a Stop hook (`bare-refs.sh`; it never blocks), and the next prompt gets
+    one line asking for `[repo#N](url "title")` (#151). Code, links, URLs, entities, CSS hex
+    colours and `C#` are not counted. No reminder on Antigravity. **Upgrade:** none. Way back:
+    revert.
 - **0.17.2** (2026-12-08): a patch release: `merge-pr.sh` follows a renamed release branch.
   Upgrade each machine with `claude plugin marketplace update semi`, then each item's note.
   - `merge-pr.sh` follows a renamed release branch (#180): when the branch lookup answers with

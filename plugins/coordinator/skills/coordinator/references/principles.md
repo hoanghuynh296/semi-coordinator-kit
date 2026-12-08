@@ -10,7 +10,8 @@ Each rule names the failure it prevents. All of these failures happened in real 
 
 The owner talks to one coordinator session. The coordinator steers every other session. Only
 real decisions reach the owner: scope, anything that costs money, anything the profile marks
-owner-only. Questions are batched into one message, decisions first.
+owner-only. Questions are batched into one message, decisions first. In a message to the owner,
+every issue or PR number is a link with its title: `[repo#N](url "title")`.
 
 *Prevents:* the owner relaying messages between agents, and cross-unit agreements drifting
 apart because nobody held all of them.
