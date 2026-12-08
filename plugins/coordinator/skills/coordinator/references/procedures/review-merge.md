@@ -43,13 +43,13 @@ the "Review" section of `coordination/PROFILE.md` first. Fallbacks: the appendix
    issue's `Draft approved: <date>` and has no `_draft` route or fixtures left (`packs/ui-product.md`;
    a "Draft ready" report is not a PR: no watch). Not done → merge only if the profile defers
    it to release time, with a "Verification debt" row in `ROADMAP.md` (Unit, Since today, Waits on).
-   **Live proof** (built on an outside integration; no line in the issue → set it now,
+   **Live proof** (a change built on an outside integration; no line in the issue → set it now,
    `ticket.md`, "Live proof"):
    - `PR` → the evidence is in the PR and passes `references/review-checklist.md`, "Live proof";
-     otherwise send it back, or make the line `waiting` if the run proved impossible before the merge.
+     otherwise send it back, or make the line `waiting` if the run turned out impossible before the merge.
    - `waiting` → it may merge, whatever the profile defers, with a "Verification debt" row in the same turn: What (what is not
-     proven), Where (the PR), Verified by (the run, its price if paid, who can make it), Unit,
-     Since (today), Waits on (as in the line). Never make the run yourself to avoid the row.
+     proven), Where (the PR), Verified by (the run, its price if paid, who can make it), Unit, Since
+     (today), Waits on (as in the line). Never make the run yourself to avoid the row.
 6. **Merge**, only when CI is green on the reported head and steps 3 to 5 passed; decide the
    Next first:
    `bash "<plugin>/scripts/merge-pr.sh" <owner/repo> <n> <head sha> --session <session> --ledger <ledger> [--next "<text>"] [--per-issue "<author session name>" --repo-dir <local clone>]`
