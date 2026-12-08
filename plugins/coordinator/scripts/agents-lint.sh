@@ -58,29 +58,39 @@ RULES = {  # id: (what the kit says, patterns)
                      r"\bgit push (?:-u )?origin (?:main|master|develop)\b"]),
 }
 
+unreadable = []  # files that are there but cannot be opened, in the order met
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        if path not in unreadable:
+            unreadable.append(path)
+        return None
+
 max_chars, patterns, config_notes = 12000, {k: list(v[1]) for k, v in RULES.items()}, []
 config = os.path.join(ledger, ".agents-lint") if ledger else None
 if config and os.path.isfile(config):
     drops, adds = [], []
-    with open(config, encoding="utf-8", errors="replace") as fh:
-        for n, line in enumerate(fh, 1):
-            line = line.strip()
-            if not line or line.startswith("#"):
-                continue
-            key, _, val = (p.strip() for p in line.partition("="))
-            rule, _, rx = (p.strip() for p in val.partition(":"))
-            if key == "MAX_CHARS" and val.isdecimal():
-                max_chars = int(val)
-            elif key == "DROP" and val in RULES:
-                drops.append(val)
-            elif key == "PATTERN" and rule and rx:
-                try:
-                    re.compile(rx)
-                    adds.append((rule, rx))
-                except re.error as e:
-                    config_notes.append(f".agents-lint:{n}: bad pattern ({e})")
-            else:
-                config_notes.append(f".agents-lint:{n}: not understood: {line}")
+    for n, line in enumerate((read(config) or "").split("\n"), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, _, val = (p.strip() for p in line.partition("="))
+        rule, _, rx = (p.strip() for p in val.partition(":"))
+        if key == "MAX_CHARS" and val.isdecimal():
+            max_chars = int(val)
+        elif key == "DROP" and val in RULES:
+            drops.append(val)
+        elif key == "PATTERN" and rule and rx:
+            try:
+                re.compile(rx)
+                adds.append((rule, rx))
+            except re.error as e:
+                config_notes.append(f".agents-lint:{n}: bad pattern ({e})")
+        else:
+            config_notes.append(f".agents-lint:{n}: not understood: {line}")
     for rule in drops:
         patterns[rule] = []
     for rule, rx in adds:
@@ -159,8 +169,9 @@ def imports(path, target, hops=4):
     """Whether this file pulls in the target file (Claude Code follows imports four hops deep)."""
     if os.path.realpath(path) == os.path.realpath(target):
         return True
-    with open(path, encoding="utf-8", errors="replace") as fh:
-        text = fh.read()
+    text = read(path)
+    if text is None:
+        return False
     text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
     text = re.sub(r"^[ \t]*(```|~~~).*?(^[ \t]*\1|\Z)", " ", text, flags=re.S | re.M)
     text = re.sub(r"`[^`\n]*`", " ", text)
@@ -172,6 +183,8 @@ def imports(path, target, hops=4):
             return True
     return False
 
+if unreadable:
+    config_notes.append(".agents-lint: unreadable")
 total, missing_dir = 0, False
 for note in config_notes:
     print(f"warn: {note}")
@@ -184,13 +197,15 @@ for unit in units or ["."]:
     root = os.path.abspath(unit)
     print(f"== {os.path.basename(root)}")
     warnings = []
+    del unreadable[:]
     agents = os.path.join(root, "AGENTS.md")
     claudes = [c for c in ("CLAUDE.md", os.path.join(".claude", "CLAUDE.md")) if os.path.isfile(os.path.join(root, c))]
     if not os.path.isfile(agents):
         warnings.append("AGENTS.md: missing")
     if not claudes:
         warnings.append("CLAUDE.md: missing (add one with the line @AGENTS.md)")
-    elif os.path.isfile(agents) and not any(imports(os.path.join(root, c), agents) for c in claudes):
+    elif os.path.isfile(agents) and not any(imports(os.path.join(root, c), agents) for c in claudes) \
+         and not unreadable:  # what an unreadable file imports is unknown
         warnings.append(f"{claudes[0]}: does not import AGENTS.md (add the line @AGENTS.md)")
     done = set()
     for rel in ["AGENTS.md"] + claudes:
@@ -198,8 +213,9 @@ for unit in units or ["."]:
         if not os.path.isfile(path) or os.path.realpath(path) in done:
             continue
         done.add(os.path.realpath(path))
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            content = fh.read()
+        content = read(path)
+        if content is None:
+            continue
         lines = content.split("\n")
         generated = blocks_of(lines)
         sizes = [(name, len("\n".join(lines[a - 1:b])) + 1) for name, a, b in generated]
@@ -214,6 +230,7 @@ for unit in units or ["."]:
             where = f" [generated: {inside[0]}]" if inside else ""
             says = RULES.get(rule, ("a project pattern",))[0]
             warnings.append(f"{rel}:{line}{where}: \"{words}\" contradicts {rule} ({says})")
+    warnings += [f"{os.path.relpath(p, root)}: unreadable" for p in unreadable]
     for w in warnings:
         print(f"warn: {w}")
     total += len(warnings)

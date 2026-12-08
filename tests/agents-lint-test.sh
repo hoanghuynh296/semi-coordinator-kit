@@ -88,6 +88,17 @@ run --ledger "$w/ledger" "$w/merge"; has "an added pattern" "contradicts no-forc
 printf 'PATTERN=x: (\nNONSENSE\n' >"$w/ledger/.agents-lint"
 run --ledger "$w/ledger" "$w/clean"; code "a bad config only warns" 0; has "bad pattern named" ".agents-lint:1: bad pattern"; has "bad line named" ".agents-lint:2: not understood"
 
+unit locked; printf 'Wait for CI.\n' >>"$w/locked/CLAUDE.md"; chmod 000 "$w/locked/AGENTS.md"
+run "$w/locked" "$w/push"; code "an unreadable file keeps exit 0" 0
+has "unreadable file named" "warn: AGENTS.md: unreadable"
+has "the unit's other files are still checked" "CLAUDE.md:2:"
+has "the next unit is still checked" "contradicts direct-push"
+chmod 644 "$w/locked/AGENTS.md"; chmod 000 "$w/locked/CLAUDE.md"
+run "$w/locked"; has "unreadable CLAUDE.md named" "warn: CLAUDE.md: unreadable"; lacks "and not called import-less" "does not import"
+chmod 644 "$w/locked/CLAUDE.md"; chmod 000 "$w/ledger/.agents-lint"
+run --ledger "$w/ledger" "$w/clean"; code "an unreadable config keeps exit 0" 0; has "unreadable config named" "warn: .agents-lint: unreadable"
+chmod 644 "$w/ledger/.agents-lint"
+
 run "$w/wait" "$w/push"; has "several units" "agents-lint: 2 warning(s)"
 run "$w/nothing" "$w/wait"; code "a missing folder exits 2" 2; has "and the others are still checked" "contradicts wait-ci"
 run --bogus; code "unknown option exits 2" 2
