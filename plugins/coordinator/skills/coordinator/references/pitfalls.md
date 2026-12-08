@@ -1,6 +1,7 @@
 # Pitfalls (each one happened)
 
-Read before starting a stretch of work. Each entry: what went wrong, then the fix.
+History, not a procedure: no step needs it read. Each entry: what went wrong, then the fix,
+which lives in its home file.
 
 ## State
 
@@ -34,7 +35,7 @@ Read before starting a stretch of work. Each entry: what went wrong, then the fi
    or finished and verified.
 9. **No ordered backlog.** The next task lived in the coordinator's head, so agents idled and
    the owner had to ask why. → `ROADMAP.md` lists the next issues per unit; hand out one issue
-   per agent (`workflow.md` section 3).
+   per agent (`sessions.md`).
 10. **Pushes onto a merged PR's branch.** Three times an agent added commits to a branch whose
     PR had already merged; the commits went nowhere. → Delete branches on merge (repo
     setting) and install the pre-push guard (`install-guards.sh`). That setting deleted `develop`

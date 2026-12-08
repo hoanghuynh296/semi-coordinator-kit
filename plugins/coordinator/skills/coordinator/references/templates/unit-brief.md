@@ -71,7 +71,8 @@ unit.
    or "none">`. Cannot open a pack: `UNVERIFIED` too. After fixes, again for what they touch.
 5. Implement contracts as merged; a contract change is its own issue.
 6. Say `UNVERIFIED: <what>` for anything you could not check. Never present a guess as a fact.
-7. What you learn that the next session needs goes into this unit's docs in the same PR.
+7. What you learn that the next session needs goes into this unit's docs in the same PR. Text
+   you write to files is short and complete, with nothing redundant.
 8. Never merge your own PR. If review findings or a red CI come back, fix them on the same
    branch, report "PR ready" again (new head SHA, CI state, local gate green) and wait again.
 9. Anything that costs money is the owner's decision: flag it, do not choose it.

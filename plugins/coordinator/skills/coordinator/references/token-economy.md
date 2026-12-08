@@ -36,8 +36,7 @@ first measured project (one release, 13 builders, 13 reviews, one coordinator):
    coordinator watches it in the background. A session stopped for hours (a usage limit) is
    resumed only if its context is small (under half its soft threshold); otherwise a fresh
    agent gets the PR link and a short brief. A coordinator past soft whose last call is older
-   than the cache: the rotation guard's line adds "rotate rather than resume" (a reminder, never
-   a block); the fixed start-up read of its replacement is cheaper than that rewrite.
+   than the cache rotates rather than resumes: the replacement's start-up read is cheaper.
 5. **Brief what is already known.** The brief has a "Known" section: flaky tests and how to
    treat them, tool limits (for example, `gh` cannot upload images: put numbers and local
    paths in the PR instead), ports, accounts, the local test commands. An agent should never
@@ -54,10 +53,8 @@ first measured project (one release, 13 builders, 13 reviews, one coordinator):
    and every new head (`merge-pr.sh` needs its pass for that head). A fix round re-reviews only
    the fix range, with the earlier findings, and may use a lower tier.
 10. **Rotate before it gets expensive.** The coordinator's context is re-read on every call, so
-    it rotates at its soft threshold (handover), not when it is full. For a coordinator, soft =
-    rotate at the next owner desktop turn; hard = rotate in this turn (the rotation guard hook
-    says so on every owner turn past soft and blocks the end of an owner turn past hard until
-    the handover is committed). One working day or one release per coordinator session is a
+    it rotates at its soft threshold (handover), not when it is full (`references/sessions.md`).
+    One working day or one release per coordinator session is a
     good default.
 11. **Measure and improve.** Run the token audit (`references/procedures/token-audit.md`) at
     every release or milestone close, and whenever a session feels slow or costly. A pattern

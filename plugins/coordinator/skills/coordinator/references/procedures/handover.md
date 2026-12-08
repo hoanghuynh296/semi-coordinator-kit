@@ -10,9 +10,7 @@ handover carries only what is in flight; see `references/state-files.md`.
    session gets the coordinator thresholds, `--role coordinator` forces them). `SOFT`: send it no new issue and let it finish the current one; the handover is due before that PR merges. `HARD`: now.
    Either way the note must exist before the session's last PR merges, since the coordinator
    archives a `per-issue` session right after its PR merges. The coordinator itself: `SOFT` =
-   rotate at the next owner desktop turn, `HARD` = in this turn; the rotation guard hook
-   measures it on every owner turn and, past hard, blocks the end of the owner's turn until
-   `coordination/handover/coordinator.md` is committed.
+   rotate at the next owner desktop turn, `HARD` = in this turn.
 2. **A unit's `standing` session:** send it one message asking it to (a) at `SOFT`, finish the
    current issue first (PR, gate green; at `HARD`, stop at the next safe point), commit and push
    its work, (b) move what it learned about the code into the unit's docs (in its open PR or a
