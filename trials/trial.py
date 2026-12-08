@@ -83,18 +83,25 @@ def remove(text, passage):
     return before + after
 
 
-def arms(trial, base, removing):
+def load_rule(trial):
+    """The files docs.txt names, their joined text and rule.md's passages, each found there exactly once."""
     names = [l.strip() for l in read(os.path.join(trial, "docs.txt")).splitlines() if l.strip()]
     text = "\n\n".join(read(os.path.join(ROOT, n)).strip() for n in names)
     passages = [p.strip("\n") for p in re.split(r"^---$", read(os.path.join(trial, "rule.md")), flags=re.M)]
+    for p in passages:
+        n = text.count(p) if p.strip() else 0
+        if n != 1:
+            die(f"passage found {n} times in docs.txt's files, must be once: {p[:60]!r}")
+    return names, text, passages
+
+
+def arms(trial, base, removing):
+    names, text, passages = load_rule(trial)
     if removing:
         without = text
     else:
         without = "\n\n".join((git("show", f"{base}:{n}", check=False) or "").strip() for n in names)
     for p in passages:
-        n = text.count(p) if p.strip() else 0
-        if n != 1:
-            die(f"passage found {n} times in docs.txt's files, must be once: {p[:60]!r}")
         if not removing and p in without:
             die(f"passage is already in {base[:10]} (an existing rule needs --remove): {p[:60]!r}")
     if removing:

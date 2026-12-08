@@ -46,7 +46,8 @@ Show the objections, the riskiest assumption and its cheapest test in at most 12
   Budget, releaser, language, repo and local folder are defaults in the plan, marked `default`,
   for the owner to change at approval: nothing that costs money without asking; the owner
   releases what users see, the coordinator the rest; the owner's language; a private repo in the
-  owner's account; this folder. What the owner already said is not asked again.
+  owner's account; a project folder here (`references/state-files.md`). What the owner already
+  said is not asked again.
 - No card tool on the runtime (Antigravity, or it is not offered): the same questions as short
   text with lettered options, **one at a time**, waiting for each answer.
 
