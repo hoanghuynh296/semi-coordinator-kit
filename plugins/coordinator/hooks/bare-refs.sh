@@ -80,7 +80,8 @@ LABEL = r"\[(?:[^\[\]\\]|\\.|\[(?:[^\[\]\\]|\\.)*\])*\]"
 TITLE = r"""(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\([^()]*\))"""
 INLINE = LABEL + r"\(\s*(?:<[^<>\n]*>|(?:[^()\s]|\([^()\s]*\))*)(?:\s+" + TITLE + r")?\s*\)"
 DEF = r"(?m)^ {0,3}\[((?:[^\[\]\\\n]|\\.)+)\]:[ \t]*(?:<[^<>\n]*>|\S+)(?:(?:[ \t]*\n)?[ \t]+" + TITLE + r")?[ \t]*$"
-REF = re.compile(r"(?<![\w&#])((?:(?:[A-Za-z0-9_-]+/)?[A-Za-z0-9_.-]*[A-Za-z0-9_])?)#([0-9]+)(?!\w|-[A-Za-z_])")
+# One start per run of name characters (a start at every "-" or "." is quadratic).
+REF = re.compile(r"(?:(?<![\w&#.-])((?:[A-Za-z0-9_-]+/)?[A-Za-z0-9_.-]*)|(?<![\w&#]))#([0-9]+)(?!\w|-[A-Za-z_])")
 CSS = re.compile(r"(?<![\w-])(?:--[A-Za-z][\w-]*|(?:[a-z]+-)*color|background(?:-image)?|border(?:-[a-z]+)*"
                  r"|outline|box-shadow|text-shadow|fill|stroke)[ \t]*:")
 
@@ -107,11 +108,14 @@ def refs(text):
     for line in text.split("\n"):
         css = CSS.search(line)
         for m in REF.finditer(line):
-            if m.group(1) in ("C", "F"):          # C#, F#
+            name = (m.group(1) or "").lstrip(".-")
+            if name.endswith((".", "-")):         # "fix-#5": the number alone
+                name = ""
+            if name in ("C", "F"):                # C#, F#
                 continue
-            if css and not m.group(1) and len(m.group(2)) in (3, 6) and m.start() >= css.end():
+            if css and not name and len(m.group(2)) in (3, 6) and m.start(2) > css.end():
                 continue                          # a hex colour
-            found.append(m.group())
+            found.append(name + "#" + m.group(2))
     return found
 
 def lines(path):
