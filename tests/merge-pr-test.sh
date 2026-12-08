@@ -19,7 +19,8 @@ export GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com \
 
 # Fake gh. $FAKE/view: pr view JSON; $FAKE/checks: pr checks output ("ERR <text>" fails);
 # pr merge appends its args to $FAKE/merge.log and marks the PR merged ($FAKE/merge-fail: fails);
-# issue close appends to $FAKE/close.log; repo view prints $FAKE/default.
+# issue close appends to $FAKE/close.log (fails for a number listed in $FAKE/close-fail);
+# repo view prints $FAKE/default.
 cat >"$tmp/gh" <<'GH'
 #!/usr/bin/env bash
 F="$FAKE"
@@ -33,7 +34,7 @@ case "$1 $2" in
               [[ -f "$F/merge-landed-fail" ]] && { touch "$F/merged"; echo "failed to delete branch" >&2; exit 1; }
               [[ -f "$F/merge-fail" ]] && { echo "GraphQL: Head branch was modified" >&2; exit 1; }
               touch "$F/merged" ;;
-  "issue close") echo "$*" >>"$F/close.log" ;;
+  "issue close") echo "$*" >>"$F/close.log"; [[ -f "$F/close-fail" ]] && grep -qx "$3" "$F/close-fail" && exit 1; true ;;
   "repo view") cat "$F/default" ;;
   "pr list") echo "$*" >>"$F/list.log"; if [[ -f "$F/list" ]]; then out "$F/list"; else echo "[]"; fi ;;
   "api graphql") echo "$*" >>"$F/graphql.log"; out "$F/graphql" ;;
@@ -117,11 +118,47 @@ f = sys.argv[1]; v = json.load(open(f)); v["closingIssuesReferences"] = []; v["b
 json.dump(v, open(f, "w"))
 PY
 }
-body_case $'Closes #12\n\nAlso fixes o2/other#5, resolved #6 and closes #12.\nRefs #30'
+body_case $'Closes #12\n\nAlso fixes:\n- Fixes o2/other#5, resolved #6 and closes #12.\nRefs #30'
 run o/r 7 abcdef1 --session $SID
 expect "body keywords close issues when closingIssuesReferences is empty" 0 "closed o/r#12, o2/other#5, o/r#6"
 [[ "$(wc -l <"$FAKE/close.log" | tr -d ' ')" == 3 ]] && grep -q 'issue close 5 -R o2/other --comment Merged in o/r#7' "$FAKE/close.log" \
   && ok "each issue closed once, with the comment" || bad "each once" "$(cat "$FAKE/close.log")"
+[[ "$out" != *"not closed"* ]] && ok "no unsure note when every ref is counted" || bad "no unsure note" "$out"
+# Line-start rule (#167). closes <name> <body> <closed needle>: exactly those close, no note
+closes() {
+  body_case "$2"; run o/r 7 abcdef1 --session $SID
+  [[ $rc -eq 0 && "$out" == *"; closed $3"* && "$out" != *"; closed $3,"* && "$out" != *"not closed"* ]] && ok "$1" || bad "$1" "$out"
+}
+closes "Closes #12 closes" 'Closes #12' "o/r#12"
+closes "list item with two refs closes both" $'- Fixes #12, #13' "o/r#12, o/r#13"
+closes "keyword joined by and closes both" 'Closes #12 and fixes #13' "o/r#12, o/r#13"
+closes "colon, owner/repo ref and CRLF close" $'Closes: #12\r\n- Fixes o/r#13' "o/r#12, o/r#13"
+closes "numbered item, 3 spaces, ', and' close" $'   1. Resolves #12, and o2/x#4' "o/r#12, o2/x#4"
+# nothing <name> <body> [note needle]: no close at all; the note is exactly the needle, or absent
+nothing() {
+  body_case "$2"; run o/r 7 abcdef1 --session $SID
+  if [[ $rc -ne 0 || -f "$FAKE/close.log" || "$out" == *"; closed "* ]]; then bad "$1: closed" "$out"
+  elif [[ -n "${3:-}" && "$out" != *"; not closed (unsure): $3"$'\n'* ]]; then bad "$1: note" "$out"
+  elif [[ -z "${3:-}" && "$out" == *"not closed"* ]]; then bad "$1: unexpected note" "$out"
+  else ok "$1"; fi
+}
+nothing "the issue's sentence closes nothing and is named" 'Part of #12. Only the later part closes #12.' "o/r#12"
+nothing "a keyword after inline code closes nothing" '`x` closes #12' "o/r#12"
+nothing "a 4-space line closes nothing and is named" '    Closes #12' "o/r#12"
+nothing "a block quote closes nothing and is named" '> Closes #12' "o/r#12"
+nothing "a keyword in a multi-line HTML comment closes nothing, unnamed" $'<!--\nCloses #12\n-->'
+nothing "an unclosed comment runs to the end" $'<!-- draft\nCloses #12\nFixes #13'
+nothing "a keyword without a ref right after closes and names nothing" 'This closes the gap in #12'
+body_case $'Closes #12 #13'; run o/r 7 abcdef1 --session $SID
+[[ "$out" == *"; closed o/r#12; not closed (unsure): o/r#13"$'\n'* && "$(wc -l <"$FAKE/close.log" | tr -d ' ')" == 1 ]] \
+  && ok "a ref with no joiner is unsure: named, not closed" || bad "no joiner" "$out"
+body_case $'Closes #12\nPart of it also fixes #12 and fixes #13'; run o/r 7 abcdef1 --session $SID
+[[ "$out" == *"; closed o/r#12; not closed (unsure): o/r#13"$'\n'* ]] && ok "a ref closed on its own line is not named" || bad "closed not named" "$out"
+body_case $'Closes #12\nThat fixes #12'; echo 12 >"$FAKE/close-fail"; run o/r 7 abcdef1 --session $SID
+[[ "$out" == *"; could not close o/r#12"$'\n'* && "$out" != *"not closed"* ]] && ok "a ref that could not close is not named" || bad "could not close" "$out"
+body_case 'Part of #12. Only the later part closes #12.'; sed -i.bak 's/"baseRefName": "develop"/"baseRefName": "main"/' "$FAKE/view"
+run o/r 7 abcdef1 --session $SID
+[[ $rc -eq 0 && "$out" != *"not closed"* && ! -f "$FAKE/close.log" ]] && ok "into the default branch there is no note" || bad "default note" "$out"
 body_case $'Closes #12\nFixes #13'
 python3 -I - "$FAKE/view" <<'PY'
 import json, sys

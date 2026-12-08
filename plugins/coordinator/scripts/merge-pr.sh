@@ -29,7 +29,11 @@
 #   3. base is not the default branch → closes the PR's linked issues ("Closes #N" fires only on
 #      the default branch): closingIssuesReferences (GitHub leaves it empty off the default branch)
 #      plus the issues the body names with close[sd] / fix(es|ed) / resolve[sd] (#N or
-#      owner/repo#N, not inside code), each once with the comment "Merged in <owner/repo>#<N>"
+#      owner/repo#N, optional ":"), each once with the comment "Merged in <owner/repo>#<N>".
+#      A keyword counts only at a line start (at most 3 spaces, one optional list marker - * +
+#      1.), with the refs joined to it by "," / "and" (#167); not in code, an HTML comment, a
+#      block quote or a 4-space line. Any other keyword with a ref, and a ref after a counted one
+#      with no joiner, is named, not closed: "; not closed (unsure): <refs>"
 #   4. records the PR as pending its Next message in the coordinator's hook state (the
 #      merge-reminder hook does not see a `gh pr merge` inside a script), so the Stop guard holds
 #      the turn until "PR #<N> merged. Next: ..." is sent. Exempt, as in the hook: heads
@@ -43,6 +47,7 @@
 # --ledger is read only: commit the ledger once at the end of the turn with ledger-commit.sh.
 # Output (at most 6 lines):
 #   merge-pr: <repo>#<N> merged into <base> (<method>, <sha7>)[; no CI (profile)][; closed <issues>]
+#             [; not closed (unsure): <refs>]
 #   send to <author>: PR #<N> merged. Next: <text>      (or: no Next message: exempt head <ref>)
 #   archive: <name>                                     (--per-issue only)
 #   worktree: removed <path> | kept: <reason> | none for <branch>   (--per-issue with --repo-dir)
@@ -203,15 +208,30 @@ for i in v.get("closingIssuesReferences") or []:
     if i.get("number"):
         issues.append(f"{ir}#{i['number']}")
 # GitHub fills closingIssuesReferences only for a PR into the default branch, so on any other
-# base read the closing keywords from the body too (code blocks and inline code do not count).
-body = re.sub(r"(?s)(```|~~~).*?(\1|\Z)", " ", v.get("body") or "")
-body = re.sub(r"`[^`\n]*`", " ", body)
-ref = r"(?:[\w.-]+/[\w.-]+)?#\d+"
-for m in re.finditer(r"(?i)\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\b:?[ \t]+(" + ref + r"(?:(?:[ \t]*,[ \t]*(?:and[ \t]+)?|[ \t]+and[ \t]+)" + ref + ")*)", body):
-    for r in re.findall(ref, m.group(1)):
-        a, _, n = r.partition("#")
-        issues.append(f"{a or repo}#{n}")
+# base read the closing keywords from the body too (#167): only a keyword that starts a line
+# (at most 3 spaces, one optional list marker) and the refs joined to it by "," / "and".
+# HTML comments and code are replaced by a non-space placeholder; other keywords with a ref,
+# and a ref after a counted one with no joiner, are "unsure": named, never closed.
+body = (v.get("body") or "").replace("\r\n", "\n")
+body = re.sub(r"(?s)<!--.*?(?:-->|\Z)", "\x00", body)
+body = re.sub(r"(?s)(```|~~~).*?(\1|\Z)", "\x00", body)
+body = re.sub(r"`[^`\n]*`", "\x00", body)
+ref = r"(?:[\w.-]+/[\w.-]+)?#\d+\b"
+kw = r"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\b:?[ \t]+"
+chain = re.compile(r"(?i)" + kw + "(" + ref + r"(?:(?:[ \t]*,[ \t]*(?:and[ \t]+)?|[ \t]+and[ \t]+)(?:" + kw + ")?" + ref + ")*)")
+full = lambda r: (r.split("#")[0] or repo) + "#" + r.split("#")[1]
+unsure = []
+for line in body.split("\n"):
+    start = re.match(r" {0,3}(?:(?:[-*+]|\d+\.)[ \t]+)?", line).end()
+    for m in chain.finditer(line):
+        refs = [full(r) for r in re.findall(ref, m.group(1))]
+        if m.start() == start:
+            issues += refs
+            unsure += [full(r) for r in re.findall(ref, re.match(r"(?:[ \t]+" + ref + ")*", line[m.end():]).group(0))]
+        else:
+            unsure += refs
 issues = list(dict.fromkeys(issues))
+unsure = [r for r in dict.fromkeys(unsure) if r not in issues]
 u = re.match(r"^https?://[^/]+/([^/]+/[^/]+)/pull/(\d+)", v.get("url") or "")
 print("ok")
 print("key=" + (u.group(1) + "#" + u.group(2) if u else f"{repo}#{num}"))
@@ -221,6 +241,7 @@ print("base=" + (v.get("baseRefName") or ""))
 print("default=" + default)
 print("author=" + ((v.get("author") or {}).get("login") or ""))
 print("issues=" + " ".join(issues))
+print("unsure=" + ", ".join(unsure))
 print("noci=" + noci)
 PY
 )" || die "python3 failed"
@@ -233,7 +254,7 @@ case "$first" in
 esac
 fact() { printf '%s\n' "$facts" | sed -n "s/^$1=//p" | head -n 1; }
 head="$(fact head)"; headref="$(fact headref)"; base="$(fact base)"; default="$(fact default)"
-author="$(fact author)"; issues="$(fact issues)"; key="$(fact key)"
+author="$(fact author)"; issues="$(fact issues)"; unsure="$(fact unsure)"; key="$(fact key)"
 noci=""; [[ "$(fact noci)" == 1 ]] && noci="; no CI (profile)"
 if [[ $owner_ok -eq 0 && " $owner_branches " == *" $base "* ]]; then
   echo "merge-pr: refused: merges into $base need the owner's approval (PROFILE.md \"Owner approves merges into:\"); ask once, then rerun with --owner-approved"
@@ -421,6 +442,7 @@ if [[ -n "$issues" && -n "$default" && "$base" != "$default" ]]; then
 elif [[ -n "$issues" && -z "$default" ]]; then
   result+="; default branch unknown: check $issues"
 fi
+[[ -n "$unsure" && -n "$default" && "$base" != "$default" ]] && result+="; not closed (unsure): $unsure"
 echo "$result"
 
 # 4. Next: exempt heads, else record it pending for the Stop guard.
