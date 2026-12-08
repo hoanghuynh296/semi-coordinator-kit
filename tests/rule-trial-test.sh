@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # trials/trial.py: prepare (arms from the base or by removal, mixed names, refusals) and score
 # (table, verdicts, tries, cap) on a fixture repo; the example's patterns on right and wrong
-# answers; every trial in the repo has its parts. Calls no model.
+# answers; every trial in the repo has its parts and its passages in its docs. Calls no model.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
@@ -103,6 +103,25 @@ printf 'Rule t\n' >"$t/rule.md"; save; refuses "refuses a passage found twice" "
 printf '1. Rule one.\n---\n3. Rule three.\n' >"$t/rule.md"; save
 run prepare "$t" "$work/two-p" --remove >/dev/null
 [[ "$(count two-p 'Rule one')" == 3 && "$(count two-p 'Rule three')" == 3 ]] && ok "a rule in two passages" || bad "two passages not removed"
+
+# Every trial's passages are still in its docs: a reworded doc must not leave a trial behind.
+passages() { # <trial dir>, checked by the trial.py beside it
+  python3 -I - "$1" <<'PY' 2>&1
+import importlib.util, os, sys
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location("trial", os.path.join(os.path.dirname(sys.argv[1]), "trial.py"))
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+m.load_rule(sys.argv[1])
+PY
+}
+printf 'Rule nine\n' >"$t/rule.md"
+refuses "the passage check fails on a missing passage" "found 0 times" passages "$t"
+for d in "$root"/trials/*/; do
+  d="${d%/}"; n="${d##*/}"
+  [[ "$n" == __pycache__ ]] && continue
+  out="$(passages "$d")" && ok "$n's passages are in its docs" || bad "$n: $out"
+done
 
 # The worked example's patterns: right and wrong answers, with the traps a review found.
 python3 -I - "$root/trials" <<'PY' && ok "the example's patterns judge right and wrong answers" || bad "the example's patterns"
