@@ -1,5 +1,14 @@
 # Changelog
 
+- **Unreleased**:
+  - The `merge-pr.sh` exemptions use the release branch, not the GitHub default branch (#165): the
+    first word after `Release branch:` in the profile (read with `--ledger`). A `backmerge/*` is
+    compared with it, a `release/*` must target it, so back-merge and release PRs are also exempt
+    when the default branch is the integration branch. The default branch is used with no
+    profile or line, `none`, a `<placeholder>`, or when the repo has no such branch (HTTP 404);
+    another lookup error means not exempt. The branch needs no protection: the profile is
+    trusted. Closing linked issues still follows the default branch. **Upgrade:** none (check the
+    profile's `Release branch:` line names the real release branch). Way back: revert.
 - **0.17.0** (2026-12-08): a project-folder layout with the ledger repo beside the unit repos,
   leaner kit text, a profile that holds choices only, and the change history in this file. To
   upgrade, run the ordered list at the end of this entry.
