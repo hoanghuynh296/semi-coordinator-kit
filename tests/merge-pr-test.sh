@@ -5,7 +5,8 @@
 # exempt heads; per-issue archive line and worktree removal; at most 6 lines; refuses a base the
 # profile's "Owner approves merges into:" names unless --owner-approved; refuses without a
 # Reviewer pass for the exact head (#149), with the release/* and backmerge/* rules; merges without
-# checks only for a repo on the profile's "Repos without PR CI:" line with no run for the head (#164).
+# checks only for a repo on the profile's "Repos without PR CI:" line with no run for the head (#164);
+# the exemptions use the profile's "Release branch:" (#165).
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 plugin="$root/plugins/coordinator"
@@ -20,7 +21,7 @@ export GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com \
 # Fake gh. $FAKE/view: pr view JSON; $FAKE/checks: pr checks output ("ERR <text>" fails);
 # pr merge appends its args to $FAKE/merge.log and marks the PR merged ($FAKE/merge-fail: fails);
 # issue close appends to $FAKE/close.log (fails for a number listed in $FAKE/close-fail);
-# repo view prints $FAKE/default.
+# repo view prints $FAKE/default; api calls are logged to $FAKE/api.log (graphql: graphql.log).
 cat >"$tmp/gh" <<'GH'
 #!/usr/bin/env bash
 F="$FAKE"
@@ -38,7 +39,7 @@ case "$1 $2" in
   "repo view") cat "$F/default" ;;
   "pr list") echo "$*" >>"$F/list.log"; if [[ -f "$F/list" ]]; then out "$F/list"; else echo "[]"; fi ;;
   "api graphql") echo "$*" >>"$F/graphql.log"; out "$F/graphql" ;;
-  "api "*) f="$F/api/$(printf '%s' "$2" | tr '/.?=' '____')"; if [[ -f "$f" ]]; then out "$f"; else echo "HTTP 404" >&2; exit 1; fi ;;
+  "api "*) echo "$*" >>"$F/api.log"; f="$F/api/$(printf '%s' "$2" | tr '/.?=' '____')"; if [[ -f "$f" ]]; then out "$f"; else echo "HTTP 404" >&2; exit 1; fi ;;
 esac
 GH
 chmod +x "$tmp/gh"
@@ -229,7 +230,8 @@ expect "coordinator/* needs a verdict" 1 "no Reviewer pass recorded"; nomerge "c
 
 # Exemptions by content (#149). apif <api path> <json>: what the fake gh api returns.
 apif() { mkdir -p "$FAKE/api"; printf '%s' "$2" >"$FAKE/api/$(printf '%s' "$1" | tr '/.?=' '____')"; }
-cmp_() { apif "repos/o/r/compare/main...$1" "{\"status\":\"$2\",\"total_commits\":0,\"commits\":[]}"; }
+RB=main  # the release branch cmp_ and rel use
+cmp_() { apif "repos/o/r/compare/$RB...$1" "{\"status\":\"$2\",\"total_commits\":0,\"commits\":[]}"; }
 case_ backmerge/v1.2.0; rm -rf "$V"; cmp_ $SHA behind; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
 expect "backmerge/* behind the default branch needs no verdict" 0 "no Next message: exempt head backmerge/v1.2.0"
 case_ backmerge/v1.2.0; rm -rf "$V"; cmp_ $SHA identical; run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
@@ -250,14 +252,14 @@ C1=c111111111111111111111111111111111111111; C2=c2222222222222222222222222222222
 C3=c333333333333333333333333333333333333333; C4=c444444444444444444444444444444444444444
 SHA3=3333333333333333333333333333333333333333
 pr_() { printf '{"number":%s,"state":"%s","headRefName":"%s","headRefOid":"%s","baseRefName":"develop"}' "$@"; }
-# rel <commit:prs json>...: a release PR into main whose compare lists these commits
+# rel <commit:prs json>...: a release PR into $RB whose compare lists these commits
 rel() {
-  case_ release/v1.3.0 main; rm -rf "$V"; verdict o/r 5 $SHA2
+  case_ release/v1.3.0 "$RB"; rm -rf "$V"; verdict o/r 5 $SHA2
   local c="" g="" i=0 x
   for x in "$@"; do
     c+="${c:+,}{\"sha\":\"${x%%:*}\"}"; g+="${g:+,}\"c$i\":{\"associatedPullRequests\":{\"nodes\":[${x#*:}]}}"; i=$((i+1))
   done
-  apif "repos/o/r/compare/main...$SHA" "{\"status\":\"ahead\",\"total_commits\":$#,\"commits\":[$c]}"
+  apif "repos/o/r/compare/$RB...$SHA" "{\"status\":\"ahead\",\"total_commits\":$#,\"commits\":[$c]}"
   printf '{"data":{"repository":{%s}}}' "$g" >"$FAKE/graphql"
 }
 files_() { apif "repos/o/r/commits/$1" "{\"files\":[$2]}"; }
@@ -295,6 +297,66 @@ expect "release/* not into the default branch needs a verdict" 1 "base develop i
 rel "$C4:"; files_ $C4 '{"filename":"src/x.ts","status":"modified","patch":"+q"}'; verdict o/r 7 "$SHA"
 run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
 expect "release not exempt merges with its own pass" 0 "merged into main"
+
+# Release branch from the profile (#165). rb_profile <release branch text>; br <answer>: what the
+# branches API says about rel/prod (unstubbed: HTTP 404).
+B="$tmp/rb"; mkdir -p "$B/coordination"
+rb_profile() { printf -- '- Integration branch: `develop`. %s\n' "$1" >"$B/coordination/PROFILE.md"; }
+rb_run() { run o/r 7 abcdef1 --session $SID --ledger "$B"; }
+br() { local a='{}'; [[ $# -gt 0 ]] && a="$1"; apif "repos/o/r/branches/rel%2Fprod" "$a"; }
+reviewed() { rel "$C1:$(pr_ 5 MERGED feat/5-y $SHA2)"; }
+# Unset forms: the default branch, with no lookup (any lookup would answer 502 and refuse)
+for line in 'Merge method: merge.' 'Release branch: none.' 'Release branch: `None`' '**Release branch:** NONE.' \
+    'Release branch: `<main>`.'; do
+  rb_profile "$line"; reviewed; for n in none None NONE main '%3Cmain%3E'; do apif "repos/o/r/branches/$n" "ERR HTTP 502"; done
+  rb_run; expect "release branch unset ('$line'): the default branch" 0 "merged into main"
+done
+reviewed; run o/r 7 abcdef1 --session $SID
+expect "no --ledger: release/* uses the default branch" 0 "merged into main"
+printf '\377 Release branch: rel/prod.\n' >"$B/coordination/PROFILE.md"; reviewed; rb_run
+expect "an unreadable profile: release/* uses the default branch" 0 "merged into main"
+rb_profile 'Merge method: merge.'; case_ backmerge/x; rm -rf "$V"; cmp_ $SHA behind; rb_run
+expect "no release branch line: backmerge/* compares the default branch" 0 "merged into develop"
+# Lookup: 404 falls back, another error or a non-JSON answer is not exempt
+rb_profile 'Release branch: `rel/prod`.'
+reviewed; br "ERR gh: Branch not found (HTTP 404)"; rb_run
+expect "a release branch this repo lacks (404) falls back to the default branch" 0 "merged into main"
+for a in 'ERR gh: Server Error (HTTP 502)' 'not json'; do
+  reviewed; br "$a"; rb_run
+  expect "release: branch lookup '$a' is not exempt" 1 "release/v1.3.0 not exempt: cannot read"; nomerge "release lookup '$a'"
+  case_ backmerge/x; rm -rf "$V"; br "$a"; cmp_ $SHA behind; rb_run
+  expect "backmerge: branch lookup '$a' is not exempt" 1 "backmerge/x not exempt: cannot read"; nomerge "backmerge lookup '$a'"
+done
+# An existing release branch that is not the default: only its compare is stubbed
+RB=rel/prod
+case_ backmerge/x; rm -rf "$V"; br; cmp_ $SHA identical; rb_run
+expect "backmerge/* identical to the release branch needs no verdict" 0 "merged into develop"
+case_ backmerge/x; rm -rf "$V"; br; cmp_ $SHA diverged; RB=main cmp_ $SHA behind; rb_run
+expect "backmerge/* behind the default but diverged from the release branch" 1 "not exempt: it has commits not on rel/prod"; nomerge "backmerge diverged from R"
+reviewed; br; rb_run
+expect "release/* into the release branch needs no verdict" 0 "merged into rel/prod"
+reviewed; br; sed -i.bak 's#"baseRefName":"rel/prod"#"baseRefName":"main"#' "$FAKE/view"; rb_run
+expect "release/* into the default branch, not the release branch" 1 "base main is not the release branch rel/prod"; nomerge "release into default"
+rel "$C3:$(pr_ 6 MERGED backmerge/v1.2.0 $SHA3)"; br; cmp_ $SHA3 behind; rb_run
+expect "release: a backmerge behind the release branch counts" 0 "merged into rel/prod"
+rel "$C3:$(pr_ 6 MERGED backmerge/v1.2.0 $SHA3)"; br; cmp_ $SHA3 diverged; RB=main cmp_ $SHA3 behind
+files_ $C3 '{"filename":"src/a.ts","status":"modified","patch":"+z"}'; rb_run
+expect "release: a backmerge diverged from the release branch needs a verdict" 1 "commits without a reviewed PR: c333333"; nomerge "release backmerge diverged"
+RB=main
+# R equal to the default branch: no lookup; unknown default: not exempt whatever R is
+rb_profile 'Release branch: main.'; reviewed; apif "repos/o/r/branches/main" "ERR HTTP 502"; rb_run
+expect "release branch = default: no lookup, release stays exempt" 0 "merged into main"
+case_ backmerge/x; rm -rf "$V"; apif "repos/o/r/branches/main" "ERR HTTP 502"; cmp_ $SHA behind; rb_run
+expect "release branch = default: no lookup, backmerge stays exempt" 0 "merged into develop"
+rb_profile 'Release branch: rel/prod.'; case_ backmerge/x; rm -rf "$V"; br; : >"$FAKE/default"; RB=rel/prod cmp_ $SHA behind; rb_run
+expect "unknown default branch with a release branch set is not exempt" 1 "not exempt: default branch unknown"; nomerge "unknown default"
+# A feature PR never looks the branch up (the runs lookup proves the api log is written)
+printf -- '- Integration branch: develop. Release branch: rel/prod.\n- Repos without PR CI: o/r.\n' >"$B/coordination/PROFILE.md"
+case_; br "ERR HTTP 502"; echo "ERR no checks reported on the 'feat' branch" >"$FAKE/checks"
+apif "repos/o/r/actions/runs?head_sha=$SHA" '{"total_count":0}'; rb_run
+expect "feature PR with a pass merges whatever the release branch lookup would say" 0 "merged into develop"
+[[ -f "$FAKE/api.log" ]] && ! grep -q 'branches/' "$FAKE/api.log" && ok "feature PR: no branches/ call" \
+  || bad "feature PR: no branches/ call" "$(cat "$FAKE/api.log" 2>&1)"
 
 # A skipped Reviewer output is shown when it names this PR and head
 case_; rm -rf "$V"; mkdir -p "$V"; echo "2026-12-07T00:00:00Z o/r#7 $SHA first line is 'Verdict: APPROVE | x', not Verdict: APPROVE" >"$V/.last-skip"

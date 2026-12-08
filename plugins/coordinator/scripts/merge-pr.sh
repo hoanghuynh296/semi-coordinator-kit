@@ -14,8 +14,9 @@
 #      <placeholder> or no line: no branch) and --owner-approved is not given; or, after those,
 #      when no readable Reviewer pass is recorded for that exact head (#149; written only by
 #      hooks/reviewer-verdict.sh; --owner-approved does not replace it). Exempt by content (step
-#      1b): a backmerge/* that adds nothing to the default branch, a release/* whose every commit
-#      is reviewed or a version bump; otherwise they need their own pass too
+#      1b): a backmerge/* that adds nothing to the release branch, a release/* into it whose every
+#      commit is reviewed or a version bump; otherwise they need their own pass too. The release
+#      branch is the profile's "Release branch:", else the default branch (#165)
 #      No CI (#164): a repo on the profile's "- Repos without PR CI: owner/a, owner/b." line (that
 #      exact label at the start of a line outside code fences; plain owner/repo items, case
 #      ignored; reading stops at the first item that is not one) merges with no checks when
@@ -262,13 +263,17 @@ fi
 # 1b. The Reviewer's pass for this exact head (#149), as the reviewer-verdict hook recorded it in
 # $COORD_HOME/verdicts/<owner>__<repo>__<n>__<head>. --owner-approved does not replace it.
 # Exempt by content, not by name: backmerge/* into the profile's integration branch when
-# compare <default>...<head> is identical or behind; release/* into the default branch when every
-# commit of compare <default>...<head> belongs to a merged PR with a pass, or to an exempt
-# backmerge PR, or changes only CHANGELOG.md, VERSION or the "version" field of package*.json.
+# compare <R>...<head> is identical or behind; release/* into R when every commit of
+# compare <R>...<head> belongs to a merged PR with a pass, or to an exempt backmerge PR, or
+# changes only CHANGELOG.md, VERSION or the "version" field of package*.json.
+# R, the release branch (#165): the first word after "Release branch:" in the profile; no profile,
+# no line, "none" or a <placeholder>: the default branch. One profile serves several repos, so an
+# R that is not the default branch and that this repo answers HTTP 404 for is the default too; any
+# other lookup error is not exempt. Branch protection is not required (the profile is trusted).
 # Anything else, or a list that cannot be read or is cut off, needs the head's own pass.
 # Read into a variable, not a heredoc inside "$(...)": macOS bash 3.2 scans such a body for quotes.
 IFS= read -r -d '' VERDICT_PY <<'PY' || true
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, urllib.parse
 gh, key, head, headref, vdir, prof, base, default = sys.argv[1:9]
 repo, num = key.rsplit("#", 1)
 low = repo.lower()
@@ -294,17 +299,36 @@ def api(path, *extra):
         return json.loads(p.stdout)
     except ValueError:
         raise LookupError("not JSON")
-def integ():
+def profile_branch(label):  # the first word after "<label>:" in the profile, else ""
     try:
-        m = re.search(r"[Ii]ntegration branch:\**[ \t]*(.*)", open(prof, encoding="utf-8").read()) if prof else None
-    except OSError:
+        m = re.search(label + r":\**[ \t]*(.*)", open(prof, encoding="utf-8").read()) if prof else None
+    except (OSError, ValueError):
         m = None
     w = re.match(r"[^\s\x60\x22\x27*,;]+", m.group(1).lstrip(" \x60\x22\x27*")) if m else None
     return w.group(0).rstrip(".") if w and not w.group(0).startswith("<") else ""
+def integ():
+    return profile_branch("[Ii]ntegration branch")
+found = []
+def release_branch():  # R; LookupError when it cannot be told
+    if not found:
+        r = profile_branch("[Rr]elease branch")
+        if r.lower() in ("", "none"):
+            r = default
+        if r != default:
+            try:
+                api("repos/%s/branches/%s" % (repo, urllib.parse.quote(r, safe="")))
+            except LookupError as e:
+                if "HTTP 404" not in str(e):
+                    raise
+                r = default
+        found.append(r)
+    return found[0]
+def compare(sha):
+    return api("repos/%s/compare/%s...%s" % (repo, urllib.parse.quote(release_branch()), sha))
 behind = {}
-def behind_default(sha):
+def behind_release(sha):
     if sha not in behind:
-        behind[sha] = api("repos/%s/compare/%s...%s" % (repo, default, sha)).get("status") in ("identical", "behind")
+        behind[sha] = compare(sha).get("status") in ("identical", "behind")
     return behind[sha]
 VERSION_LINE = re.compile(r"[+-]\s*\x22version\x22\s*:\s*\x22[^\x22]*\x22\s*,?\s*")
 def only_release_files(sha):
@@ -330,10 +354,11 @@ def exempt():  # "" when exempt, else why not
         b = integ()
         if not b or base != b:
             return "base %s is not the profile's integration branch %s" % (base, b or "(none, --ledger)")
-        return "" if behind_default(head) else "it has commits not on %s" % default
-    if base != default:
-        return "base %s is not the default branch %s" % (base, default)
-    c = api("repos/%s/compare/%s...%s" % (repo, default, head))
+        return "" if behind_release(head) else "it has commits not on %s" % release_branch()
+    rb = release_branch()
+    if base != rb:
+        return "base %s is not the %s branch %s" % (base, "default" if rb == default else "release", rb)
+    c = compare(head)
     shas = [x.get("sha") or "" for x in c.get("commits") or []]
     if int(c.get("total_commits") or 0) > len(shas):
         return "the commit list is cut off at %d of %s" % (len(shas), c.get("total_commits"))
@@ -356,7 +381,7 @@ def exempt():  # "" when exempt, else why not
             if passed(p.get("number"), p.get("headRefOid") or "") is True:
                 ok = True
             elif (p.get("headRefName") or "").startswith("backmerge/") and p.get("baseRefName") == integ() \
-                    and behind_default(p.get("headRefOid") or ""):
+                    and behind_release(p.get("headRefOid") or ""):
                 ok = True
             if ok:
                 break
