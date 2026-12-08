@@ -299,11 +299,11 @@ run o/r 7 abcdef1 --session $SID --ledger "$tmp/rel"
 expect "release not exempt merges with its own pass" 0 "merged into main"
 
 # Release branch from the profile (#165). rb_profile <release branch text>; br <answer>: what the
-# branches API says about rel/prod (unstubbed: HTTP 404).
+# branches API says about rel/prod (no argument: the branch itself; unstubbed: HTTP 404).
 B="$tmp/rb"; mkdir -p "$B/coordination"
 rb_profile() { printf -- '- Integration branch: `develop`. %s\n' "$1" >"$B/coordination/PROFILE.md"; }
 rb_run() { run o/r 7 abcdef1 --session $SID --ledger "$B"; }
-br() { local a='{}'; [[ $# -gt 0 ]] && a="$1"; apif "repos/o/r/branches/rel%2Fprod" "$a"; }
+br() { local a='{"name":"rel/prod"}'; [[ $# -gt 0 ]] && a="$1"; apif "repos/o/r/branches/rel%2Fprod" "$a"; }
 reviewed() { rel "$C1:$(pr_ 5 MERGED feat/5-y $SHA2)"; }
 # Unset forms: the default branch, with no lookup (any lookup would answer 502 and refuse)
 for line in 'Merge method: merge.' 'Release branch: none.' 'Release branch: `None`' '**Release branch:** NONE.' \
@@ -317,11 +317,11 @@ printf '\377 Release branch: rel/prod.\n' >"$B/coordination/PROFILE.md"; reviewe
 expect "an unreadable profile: release/* uses the default branch" 0 "merged into main"
 rb_profile 'Merge method: merge.'; case_ backmerge/x; rm -rf "$V"; cmp_ $SHA behind; rb_run
 expect "no release branch line: backmerge/* compares the default branch" 0 "merged into develop"
-# Lookup: 404 falls back, another error or a non-JSON answer is not exempt
+# Lookup: 404 falls back, another error, a non-JSON answer or no name is not exempt
 rb_profile 'Release branch: `rel/prod`.'
 reviewed; br "ERR gh: Branch not found (HTTP 404)"; rb_run
 expect "a release branch this repo lacks (404) falls back to the default branch" 0 "merged into main"
-for a in 'ERR gh: Server Error (HTTP 502)' 'not json'; do
+for a in 'ERR gh: Server Error (HTTP 502)' 'not json' '{}'; do
   reviewed; br "$a"; rb_run
   expect "release: branch lookup '$a' is not exempt" 1 "release/v1.3.0 not exempt: cannot read"; nomerge "release lookup '$a'"
   case_ backmerge/x; rm -rf "$V"; br "$a"; cmp_ $SHA behind; rb_run
@@ -343,6 +343,20 @@ rel "$C3:$(pr_ 6 MERGED backmerge/v1.2.0 $SHA3)"; br; cmp_ $SHA3 diverged; RB=ma
 files_ $C3 '{"filename":"src/a.ts","status":"modified","patch":"+z"}'; rb_run
 expect "release: a backmerge diverged from the release branch needs a verdict" 1 "commits without a reviewed PR: c333333"; nomerge "release backmerge diverged"
 RB=main
+# Renamed R (#180): an answer named exactly the default branch uses it, with the same calls
+rb_profile 'Release branch: `rel/prod`.'
+reviewed; br '{"name":"main"}'; rb_run
+expect "release: R renamed to the default branch uses it" 0 "merged into main"
+case_ backmerge/x; rm -rf "$V"; br '{"name":"main"}'; cmp_ $SHA behind; rb_run
+expect "backmerge: R renamed to the default branch uses it" 0 "merged into develop"
+[[ "$(grep -c . "$FAKE/api.log")" == 2 && "$(grep -c 'branches/' "$FAKE/api.log")" == 1 ]] \
+  && ok "renamed R: one branch lookup, one compare" || bad "renamed R call count" "$(cat "$FAKE/api.log")"
+# Any other name, even one differing only in case, is not exempt and is never compared
+for n in rel/live Main; do
+  case_ backmerge/x; rm -rf "$V"; br "{\"name\":\"$n\"}"; cmp_ $SHA behind; RB=$n cmp_ $SHA behind; rb_run
+  expect "backmerge: R renamed to '$n' is not exempt" 1 "backmerge/x not exempt: cannot read its commits"; nomerge "renamed $n"
+  ! grep -q "compare/$n" "$FAKE/api.log" && ok "renamed to '$n': no compare/$n call" || bad "compare/$n called" "$(cat "$FAKE/api.log")"
+done
 # R equal to the default branch: no lookup; unknown default: not exempt whatever R is
 rb_profile 'Release branch: main.'; reviewed; apif "repos/o/r/branches/main" "ERR HTTP 502"; rb_run
 expect "release branch = default: no lookup, release stays exempt" 0 "merged into main"

@@ -268,8 +268,10 @@ fi
 # changes only CHANGELOG.md, VERSION or the "version" field of package*.json.
 # R, the release branch (#165): the first word after "Release branch:" in the profile; no profile,
 # no line, "none" or a <placeholder>: the default branch. One profile serves several repos, so an
-# R that is not the default branch and that this repo answers HTTP 404 for is the default too; any
-# other lookup error is not exempt. Branch protection is not required (the profile is trusted).
+# R that is not the default branch and that this repo answers HTTP 404 for is the default too. A
+# renamed R answers with another .name (#180): exactly the default branch's name uses the default;
+# any other name, no readable name or another lookup error is not exempt. Branch protection is not
+# required (the profile is trusted).
 # Anything else, or a list that cannot be read or is cut off, needs the head's own pass.
 # Read into a variable, not a heredoc inside "$(...)": macOS bash 3.2 scans such a body for quotes.
 IFS= read -r -d '' VERDICT_PY <<'PY' || true
@@ -316,11 +318,17 @@ def release_branch():  # R; LookupError when it cannot be told
             r = default
         if r != default:
             try:
-                api("repos/%s/branches/%s" % (repo, urllib.parse.quote(r, safe="")))
+                b = api("repos/%s/branches/%s" % (repo, urllib.parse.quote(r, safe="")))
             except LookupError as e:
                 if "HTTP 404" not in str(e):
                     raise
-                r = default
+                b = {"name": default}
+            n = b.get("name") if isinstance(b, dict) else None
+            if not isinstance(n, str) or not n:
+                raise LookupError("branch %s: no name in the answer" % r)
+            if n != r and n != default:
+                raise LookupError("branch %s answers as %s" % (r, n))
+            r = n
         found.append(r)
     return found[0]
 def compare(sha):
