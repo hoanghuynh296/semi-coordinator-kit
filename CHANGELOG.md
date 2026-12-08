@@ -1,5 +1,10 @@
 # Changelog
 
+- **Unreleased**:
+  - `merge-pr.sh` follows a renamed release branch (#180): when the branch lookup answers with
+    another name (GitHub redirects a renamed branch), the exemptions use the default branch only
+    if that name is exactly the default branch's; any other name, or an answer with no name, means
+    not exempt (the PR needs its own Reviewer pass). **Upgrade:** none. Way back: revert.
 - **0.17.1** (2026-12-08): a patch release: `merge-pr.sh` reads the release branch from the
   profile and closes fewer issues by mistake; docs-only PRs skip heavy test jobs. Upgrade each
   machine with `claude plugin marketplace update semi`, then each item's note.
