@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Check a coordination ledger against the rules a machine can check.
-# Usage: ledger-lint.sh [ledger-dir]            (default: current directory)
+# Usage: ledger-lint.sh [--changed] [ledger-dir]            (default: current directory)
+#   --changed  stdin holds the NUL-separated names of the files in the commit, relative to
+#              ledger-dir (no names: none is in it). The two rules marked (commit) are then errors
+#              for those files only and warnings for the rest; without --changed, for all files.
+#              Content is read from disk, so a partly staged file is judged as it is there.
+#              `git commit --amend` with no ledger change is not re-judged.
 #
 # Errors (exit 1):
 #   - a required file is missing (COORDINATION.md, coordination/{README,PROFILE,ROADMAP,DECISIONS}.md)
@@ -11,19 +16,18 @@
 #     (a reference written <project>:C-123 with a lowercase project name points at another ledger and is allowed)
 #   - a decision in DECISIONS.md written as a bullet instead of a table row
 #   - a template placeholder ({{NAME}}) is left in a ledger file
-#   - only when FINISHED_DAYS is set above 0 (default 0, off): a finished-work list item older
-#     than FINISHED_DAYS days. Never checked: prose, table rows, the Owner queue, and items with a
+#   - (commit) a finished-work list item older than FINISHED_DAYS days (default 1; 0 = off). Never checked: prose, table rows, the Owner queue, and items with a
 #     live marker after the finished word (waits, open, needs, until, check, UNVERIFIED, a #ref)
 #     or a "not" before it. An item's date is its newest line's last commit (git blame committer
 #     date; an uncommitted line is new); outside git, or for an untracked file, "Updated:".
+#   - (commit) a coordination/handover/*.md note is over HANDOVER_MAX_LINES (default 150) lines or
+#     HANDOVER_MAX_CHARS (default 10000) characters; HANDOVER_ERROR=0 (default 1) makes it a warning
 # Warnings (exit 0):
 #   - "Updated:" is older than STALE_DAYS (default 7), or more than a day older than the last
 #     commit that touched COORDINATION.md
 #   - COORDINATION.md looks like a log (more than HISTORY_MAX lines that describe finished work);
 #     the warning lists them oldest first with each line's age in days (same dating as above)
 #   - a "delegat..." line in COORDINATION.md carries no date
-#   - a coordination/handover/*.md note is over HANDOVER_MAX_LINES (default 150) lines or
-#     HANDOVER_MAX_CHARS (default 10000) characters: knowledge goes to the unit's docs
 #   - PROFILE.md still has unfilled <...> fields (not one inside a longer code span or quoted text)
 #   - a COORDINATION.md table row that mentions PRs/ahead says "since YYYY-MM-DD" and that date is more than CEILING_DAYS
 #     (default 14, the group standard's safety ceiling) ago: the ceiling is passed, so no new
@@ -46,20 +50,28 @@
 #
 # Budgets can be set in the environment or in <ledger-dir>/.ledger-lint (KEY=VALUE lines):
 #   MAX_LINES, MAX_LINE_LEN, STALE_DAYS, HISTORY_MAX, CEILING_DAYS, FINISHED_DAYS,
-#   HANDOVER_MAX_LINES, HANDOVER_MAX_CHARS
+#   HANDOVER_MAX_LINES, HANDOVER_MAX_CHARS, HANDOVER_ERROR
 set -euo pipefail
 
+mode=all; names=()
+if [[ "${1:-}" == "--changed" ]]; then
+  mode=changed; shift
+  while IFS= read -r -d '' name || [[ -n "$name" ]]; do  # only ledger names: argument size
+    case "$name" in COORDINATION.md|coordination/*) names+=("$name") ;; esac
+  done
+fi
 dir="${1:-.}"
 [[ -d "$dir" ]] || { echo "ledger dir not found: $dir" >&2; exit 2; }
 command -v python3 >/dev/null 2>&1 || { echo "ledger-lint.sh needs python3" >&2; exit 2; }
 
 python3 -I - "$dir" "${MAX_LINES:-}" "${MAX_LINE_LEN:-}" "${STALE_DAYS:-}" "${HISTORY_MAX:-}" "${CEILING_DAYS:-}" \
-  "${FINISHED_DAYS:-}" "${HANDOVER_MAX_LINES:-}" "${HANDOVER_MAX_CHARS:-}" <<'PY'
-import datetime, os, re, subprocess, sys
+  "${FINISHED_DAYS:-}" "${HANDOVER_MAX_LINES:-}" "${HANDOVER_MAX_CHARS:-}" "${HANDOVER_ERROR:-}" \
+  "$mode" ${names[@]+"${names[@]}"} <<'PY'
+import datetime, os, re, subprocess, sys, unicodedata
 
 root = os.path.abspath(sys.argv[1])
 cfg = {"MAX_LINES": 80, "MAX_LINE_LEN": 240, "STALE_DAYS": 7, "HISTORY_MAX": 5, "CEILING_DAYS": 14,
-       "FINISHED_DAYS": 0, "HANDOVER_MAX_LINES": 150, "HANDOVER_MAX_CHARS": 10000}
+       "FINISHED_DAYS": 1, "HANDOVER_MAX_LINES": 150, "HANDOVER_MAX_CHARS": 10000, "HANDOVER_ERROR": 1}
 keys = list(cfg)
 rc_file = os.path.join(root, ".ledger-lint")
 if os.path.isfile(rc_file):
@@ -77,6 +89,12 @@ for key, arg in zip(keys, sys.argv[2:2 + len(keys)]):
 errors, warnings = [], []
 def err(msg): errors.append(msg)
 def warn(msg): warnings.append(msg)
+
+def norm(name): return unicodedata.normalize("NFC", name.replace(os.sep, "/"))
+rest = sys.argv[2 + len(keys):]
+changed = None if rest[0] == "all" else {norm(n) for n in rest[1:]}
+def err_if_committed(rel, msg):  # a commit is never blocked for a file it does not change
+    (err if changed is None or norm(rel) in changed else warn)(msg)
 
 def read(rel):
     try:
@@ -210,7 +228,7 @@ if ledger is not None:
                 continue  # "not done", or something still waits on it
             a = age_of(nums)
             if a is not None and a > cfg["FINISHED_DAYS"]:
-                err(f"COORDINATION.md:{k}: finished work {a} days old (FINISHED_DAYS {cfg['FINISHED_DAYS']}); "
+                err_if_committed("COORDINATION.md", f"COORDINATION.md:{k}: finished work {a} days old (FINISHED_DAYS {cfg['FINISHED_DAYS']}); "
                     "delete it (history is in git), or set FINISHED_DAYS=0 in .ledger-lint to turn this check off")
     for i, line in enumerate(ledger, 1):
         m = re.match(r"\s*\|", line)
@@ -238,8 +256,12 @@ for rel in files:
         continue
     nl, nc = len(text.splitlines()), len(text)
     if nl > cfg["HANDOVER_MAX_LINES"] or nc > cfg["HANDOVER_MAX_CHARS"]:
-        warn(f"{rel}: {nl} lines, {nc} characters, budget {cfg['HANDOVER_MAX_LINES']} lines / "
-             f"{cfg['HANDOVER_MAX_CHARS']} characters; knowledge goes to the unit's docs, the note keeps what is in flight")
+        msg = (f"{rel}: {nl} lines, {nc} characters, budget {cfg['HANDOVER_MAX_LINES']} lines / "
+               f"{cfg['HANDOVER_MAX_CHARS']} characters; knowledge goes to the unit's docs, the note keeps what is in flight")
+        if cfg["HANDOVER_ERROR"]:
+            err_if_committed(rel, msg + " (HANDOVER_ERROR=0 in .ledger-lint makes this a warning)")
+        else:
+            warn(msg)
 
 decisions = read("coordination/DECISIONS.md")
 if decisions is not None:

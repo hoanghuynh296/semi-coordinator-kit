@@ -101,7 +101,10 @@ for repo in "${repos[@]}"; do
 command -v python3 >/dev/null 2>&1 || { echo "ledger-lint skipped: python3 not found" >&2; exit 0; }
 top="$(git rev-parse --show-toplevel)"
 [[ -f "$top/COORDINATION.md" ]] || exit 0
-exec bash "$(dirname "$0")/coordinator-ledger-lint.sh" "$top"
+list="$(mktemp "${TMPDIR:-/tmp}/ledger-lint.XXXXXX")" || exit 1
+trap 'rm -f "$list"' EXIT
+git diff --cached --name-only -z >"$list" || { echo "ledger-lint: cannot list the staged files; commit refused" >&2; exit 1; }
+bash "$(dirname "$0")/coordinator-ledger-lint.sh" --changed "$top" <"$list"
 HOOK
     chmod +x "$pc"
     echo "    ledger-lint pre-commit installed ($pc); it holds a copy of the lint: re-run install-guards.sh after upgrading the plugin"

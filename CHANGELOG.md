@@ -1,5 +1,13 @@
 # Changelog
 
+- **Unreleased**
+  - Ledger lint (#148): an oversized handover note and a finished-work item are now errors
+    (`FINISHED_DAYS` default 1, was off; new `HANDOVER_ERROR`, default 1) for files in the commit,
+    warnings for the rest. `ledger-commit.sh` and the pre-commit hook pass their file list
+    (`ledger-lint.sh --changed`). **Upgrade (each machine):** before installing, run the new
+    `ledger-lint.sh` on every ledger; fix, or set `FINISHED_DAYS=0` / `HANDOVER_ERROR=0` in its
+    `.ledger-lint`. Then re-run `install-guards.sh` in each ledger repo (the hook holds a copy).
+    Way back: those two keys, or revert and re-run `install-guards.sh`.
 - **0.17.2** (2026-12-08): a patch release: `merge-pr.sh` follows a renamed release branch.
   Upgrade each machine with `claude plugin marketplace update semi`, then each item's note.
   - `merge-pr.sh` follows a renamed release branch (#180): when the branch lookup answers with
