@@ -303,7 +303,7 @@ expect "release not exempt merges with its own pass" 0 "merged into main"
 B="$tmp/rb"; mkdir -p "$B/coordination"
 rb_profile() { printf -- '- Integration branch: `develop`. %s\n' "$1" >"$B/coordination/PROFILE.md"; }
 rb_run() { run o/r 7 abcdef1 --session $SID --ledger "$B"; }
-br() { apif "repos/o/r/branches/rel%2Fprod" "${1-{\}}"; }
+br() { local a='{}'; [[ $# -gt 0 ]] && a="$1"; apif "repos/o/r/branches/rel%2Fprod" "$a"; }
 reviewed() { rel "$C1:$(pr_ 5 MERGED feat/5-y $SHA2)"; }
 # Unset forms: the default branch, with no lookup (any lookup would answer 502 and refuse)
 for line in 'Merge method: merge.' 'Release branch: none.' 'Release branch: `None`' '**Release branch:** NONE.' \
