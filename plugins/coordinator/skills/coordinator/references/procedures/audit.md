@@ -41,7 +41,8 @@ working day, before every handover, and whenever the ledger feels wrong.
    new decision binds have (or have an issue for) their one-line entry.
 9. **One home per fact:** a rule that appears in two files is deleted from all but
    `PROFILE.md`. Knowledge about a unit's code found in a handover note moves to that unit
-   (an issue or a docs PR).
+   (an issue or a docs PR). Unit instruction files (warns only; findings go to an issue in that
+   unit): `bash "<plugin>/scripts/agents-lint.sh" --ledger <ledger-dir> <each unit checkout>`.
 10. **Profile fit:** does a recurring problem point at a profile choice
     (`references/profile.md`, "Changing the profile")? Propose one change to the owner.
     **Owner merge asks:** `PROFILE.md` has the line `Owner approves merges into:` (missing →
