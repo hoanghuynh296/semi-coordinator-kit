@@ -1,6 +1,15 @@
 # Changelog
 
-- **Unreleased**
+- **0.18.0** (2026-12-08): "Machine checks": ledger lint errors for committed files, a count of
+  bare issue and PR numbers, and a lint for unit agent instruction files.
+  **Upgrade** (each machine), in order:
+  1. Before installing, run the new `ledger-lint.sh` (from this release's checkout) on every ledger
+     on the machine; fix, or set `FINISHED_DAYS=0` / `HANDOVER_ERROR=0` in its `.ledger-lint`.
+  2. Install: `claude plugin marketplace update semi`.
+  3. Re-run `install-guards.sh` in each ledger repo (the hook holds a copy).
+  - `agents-lint.sh` (#150): a new warn-only `scripts/agents-lint.sh` checks the units' agent
+    instruction files, run by audit step 9; per project, `.agents-lint` in the ledger. **Upgrade:**
+    none. Way back: revert.
   - A bare issue or PR number (`#N`, `repo#N`, `owner/repo#N`) in a registered coordinator's final
     message is counted by a Stop hook (`bare-refs.sh`; it never blocks), and the next prompt gets
     one line asking for `[repo#N](url "title")` (#151). Code, links, URLs, entities, CSS hex
@@ -9,9 +18,7 @@
   - Ledger lint (#148): an oversized handover note and a finished-work item are now errors
     (`FINISHED_DAYS` default 1, was off; new `HANDOVER_ERROR`, default 1) for files in the commit,
     warnings for the rest. `ledger-commit.sh` and the pre-commit hook pass their file list
-    (`ledger-lint.sh --changed`). **Upgrade (each machine):** before installing, run the new
-    `ledger-lint.sh` on every ledger; fix, or set `FINISHED_DAYS=0` / `HANDOVER_ERROR=0` in its
-    `.ledger-lint`. Then re-run `install-guards.sh` in each ledger repo (the hook holds a copy).
+    (`ledger-lint.sh --changed`). **Upgrade:** the list above.
     Way back: those two keys, or revert and re-run `install-guards.sh`.
 - **0.17.2** (2026-12-08): a patch release: `merge-pr.sh` follows a renamed release branch.
   Upgrade each machine with `claude plugin marketplace update semi`, then each item's note.
