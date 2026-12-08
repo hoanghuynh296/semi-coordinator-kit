@@ -19,7 +19,10 @@ a conflict on every merge, which is why only you touch them.
 3. Keep every job that branch protection requires (the bootstrap requires every job of `ci.yml`).
    If you rename, add or remove a job, say so in your report (a message to "Coordinator: <project>",
    as in `unit-brief.md`) so the coordinator updates the required checks (rerun `bootstrap.sh`).
-4. A job for a path that did not change must skip, not fail, so required checks stay green.
+4. A job for a path that did not change must skip, not fail, so required checks stay green. A PR
+   touching only `*.md` or `docs/**` skips heavy test jobs; a doc file that tests or the app read
+   stays in that job's paths. Such a PR must still report at least one passing check:
+   `ci-watch.sh` calls a head with none passed red, and `merge-pr.sh` refuses a head with no checks.
 5. Secrets live only in GitHub or hosting secrets; `.env.example` lists names only.
 6. Runners or services that cost money are the owner's decision: propose with the price.
 7. No global installs; use project-local tooling or containers.
