@@ -64,7 +64,7 @@ the "Review" section of `coordination/PROFILE.md` first. Fallbacks: the appendix
      `backmerge/*` they get no Next.
 7. **Ledger.** Update the unit's row in `COORDINATION.md` (in progress, "integration ahead by");
    keep the issue in its `ROADMAP.md` group, with `DONE ` first, until the group is released
-   (`milestone-close.md` step 7); no line about the merged PR. One commit (`ledger-commit.sh`)
+   (`milestone-close.md` step 7); no line about the merged PR; one commit (`ledger-commit.sh`)
    at the end of the turn with every ledger change of that turn.
 8. **Group and ceiling.** Open group all merged and its debt rows verifiable → `milestone-close`
    for it next (urgent patches at once). Safety ceiling (profile "Release" column; default 2

@@ -64,13 +64,12 @@ PY
 
 # The context thresholds have one set of defaults (soft 250k, hard 400k) wherever they are
 # stated (each file that states them names both), and the per-issue handover rule reads the same in every place that gives it.
-for f in scripts/check-context.sh skills/coordinator/SKILL.md skills/coordinator/references/profile.md \
-         skills/coordinator/references/workflow.md \
+for f in scripts/check-context.sh skills/coordinator/references/sessions.md skills/coordinator/references/profile.md \
          skills/coordinator/references/templates/unit-brief.md agents/oneoff-builder.md; do
   if grep -q '250k' "$plugin/$f" && grep -q '400k' "$plugin/$f"; then ok "$f states the 250k/400k defaults"
   else bad "$f does not state both defaults 250k and 400k"; fi
 done
-for f in references/sessions.md references/workflow.md references/procedures/handover.md references/templates/unit-brief.md; do
+for f in references/sessions.md references/procedures/handover.md references/templates/unit-brief.md; do
   tr '\n' ' ' <"$skill/$f" | tr -s ' ' | grep -q 'no handover file' && ok "$f gives the per-issue handover rule" \
     || bad "$f does not give the per-issue handover rule (no handover file; at hard, into the PR)"
 done
@@ -91,7 +90,7 @@ for f in references/sessions.md references/templates/unit-brief.md; do
 done
 has references/templates/unit-brief.md 'zsh' && has references/templates/unit-brief.md 'bash 3.2' \
   && ok "unit-brief.md has the macOS shell notes" || bad "unit-brief.md lacks the macOS shell notes (zsh, bash 3.2)"
-for f in SKILL.md references/workflow.md references/roles.md references/templates/PROFILE.md \
+for f in references/sessions.md references/roles.md references/templates/PROFILE.md \
          references/templates/unit-brief.md references/templates/platform-brief.md \
          references/templates/qa-brief.md ../../agents/oneoff-builder.md; do
   has "$f" 'Coordinator: <project>\|Coordinator: {{PROJECT_NAME}}' && ok "$f names the coordinator session reports go to" \
@@ -108,11 +107,11 @@ has references/procedures/coordinator-register.md 'get_settings' \
   || bad "coordinator-register does not read (get_settings) and change (set_setting) the setting"
 has references/sessions.md 'archive_session' && ok "sessions.md archives a per-issue agent's session after its merge" \
   || bad "sessions.md does not name archive_session"
-for f in references/sessions.md references/workflow.md references/procedures/review-merge.md; do
+for f in references/sessions.md references/procedures/review-merge.md; do
   has "$f" 'archived only' && ok "$f archives a standing session only on rotation" \
     || bad "$f does not say a standing session is archived only on rotation"
 done
-for f in references/profile.md references/roles.md SKILL.md; do
+for f in references/profile.md references/roles.md references/sessions.md; do
   has "$f" 'archive.\{0,30\}per-issue\|per-issue.\{0,60\}archived by the coordinator' \
     && ok "$f: the coordinator archives per-issue sessions" || bad "$f does not say the coordinator archives per-issue sessions"
 done
@@ -130,7 +129,7 @@ for f in SKILL.md references/workflow.md references/procedures/review-merge.md \
 done
 grep -q 'merge-reminder.sh' "$plugin/hooks/hooks.json" && ok "hooks.json wires the merge reminder" \
   || bad "hooks.json does not wire merge-reminder.sh" 
-for f in SKILL.md references/workflow.md references/procedures/handover.md; do
+for f in references/sessions.md references/procedures/handover.md; do
   has "$f" 'never started by the session it replaces' && ok "$f: a replacement is not started by the session it replaces" \
     || bad "$f lacks the replacement-starter rule"
   has "$f" '(old)' && ok "$f: the old session gives up its name before the replacement takes it" \
@@ -158,23 +157,22 @@ has references/pitfalls.md 'Nested chains on rotation' && has references/pitfall
 # and hooks enforce it.
 for f in references/templates/unit-brief.md references/templates/platform-brief.md \
          references/templates/qa-brief.md ../../agents/oneoff-builder.md \
-         SKILL.md references/profile.md \
-         references/procedures/review-merge.md; do
+         references/profile.md references/procedures/review-merge.md; do
   has "$f" 'PR #<n> merged. Next:' && ok "$f gives the merge notice \"PR #<n> merged. Next: ...\"" \
     || bad "$f does not give the merge notice format"
 done
-for f in references/templates/unit-brief.md ../../agents/oneoff-builder.md references/workflow.md \
-         SKILL.md references/profile.md; do
+for f in references/templates/unit-brief.md ../../agents/oneoff-builder.md references/sessions.md \
+         references/profile.md; do
   has "$f" 'Context: <k tokens>' && ok "$f: reports end with Context: <k tokens>" \
     || bad "$f does not end reports with \"Context: <k tokens>\""
 done
-for f in references/templates/unit-brief.md references/workflow.md SKILL.md references/roles.md \
+for f in references/templates/unit-brief.md SKILL.md references/roles.md \
          references/profile.md ../../agents/oneoff-builder.md; do
   has "$f" 'one issue at a time\|One issue at a time\|ONE issue\|one full lifecycle\|One task, one full lifecycle' \
     && ok "$f: one issue at a time" || bad "$f does not say one issue at a time"
 done
-has references/sessions.md 'either working on the issue it was given or waiting on the coordinator' \
-  && ok "sessions.md: an agent is working or waiting on the coordinator" || bad "SKILL.md lacks working-or-waiting"
+has references/sessions.md 'working on its issue or waiting on the coordinator' \
+  && ok "sessions.md: an agent is working or waiting on the coordinator" || bad "sessions.md lacks working-or-waiting"
 has references/procedures/review-merge.md 'same turn as the merge' \
   && has references/procedures/review-merge.md 'get_usage' \
   && has references/procedures/review-merge.md 'next-clear.sh' \
@@ -182,10 +180,10 @@ has references/procedures/review-merge.md 'same turn as the merge' \
   || bad "review-merge step 9 lacks the same-turn Next message, get_usage or next-clear.sh"
 has references/procedures/review-merge.md 'reports "PR ready" again and waits again' \
   && ok "review-merge: after findings the agent fixes, reports and waits" || bad "review-merge: findings loop not stated"
-python3 -I - "$skill/references/workflow.md" <<'PY' \
-  && ok "workflow.md sends the merge notice before archiving" || bad "workflow.md archives before the merge notice"
+python3 -I - "$skill/references/procedures/review-merge.md" <<'PY' \
+  && ok "review-merge sends the merge notice before archiving" || bad "review-merge archives before the merge notice"
 import sys
-s = open(sys.argv[1], encoding="utf-8").read().split("6. Merge with the profile's method", 1)[1].split("\n7. ", 1)[0]
+s = " ".join(open(sys.argv[1], encoding="utf-8").read().split("\n6. **Merge**", 1)[1].split("\n7. ", 1)[0].split())
 assert s.index("send it the merge notice") < s.index("archive its session")
 PY
 has references/procedures/review-merge.md 'keep the issue in its `ROADMAP.md` group, with `DONE ` first' \
@@ -229,7 +227,7 @@ pre = " ".join(x["command"] for x in a["PreInvocation"]); st = " ".join(x["comma
 assert "ag-chain.sh prompt" in pre and "ci-watch-reminder.sh" in pre and "rotation-guard.sh:prompt" in pre
 assert "ag-chain.sh stop" in st and "next-guard.sh" in st and "rotation-guard.sh:stop" in st
 PY4
-for f in SKILL.md references/token-economy.md references/procedures/handover.md; do
+for f in references/sessions.md references/procedures/handover.md; do
   tr '\n' ' ' <"$skill/$f" | tr -s ' ' | grep -q 'next owner desktop turn' && tr '\n' ' ' <"$skill/$f" | tr -s ' ' | grep -qi 'in this turn' \
     && ok "$f defines the coordinator's soft and hard" || bad "$f does not define coordinator soft (next owner desktop turn) / hard (in this turn)"
 done
@@ -249,25 +247,24 @@ has references/procedures/handover.md 'running: <agent>, <task>' && ok "handover
 # PR is pushed and the local gate is green, with head SHA and CI state; agents never wait for
 # CI; the coordinator starts scripts/ci-watch.sh in the background on every "PR ready".
 for f in references/templates/unit-brief.md references/templates/platform-brief.md \
-         references/templates/qa-brief.md ../../agents/oneoff-builder.md references/workflow.md \
-         SKILL.md references/roles.md references/profile.md \
+         references/templates/qa-brief.md ../../agents/oneoff-builder.md \
+         references/roles.md references/profile.md \
          references/procedures/review-merge.md ../../hooks/session-start.sh; do
   has "$f" 'never wait for CI\|never waiting for CI\|never waits for CI' \
     && ok "$f: agents never wait for CI" || bad "$f does not say agents never wait for CI"
   has "$f" 'head SHA\|<head sha>' && ok "$f: the report or watch names the head SHA" \
     || bad "$f does not name the head SHA"
 done
-for f in references/templates/unit-brief.md references/workflow.md \
-         references/profile.md ../../hooks/session-start.sh SKILL.md; do
+for f in references/templates/unit-brief.md \
+         references/profile.md ../../hooks/session-start.sh; do
   has "$f" 'local gate' && ok "$f: reports on the local gate" || bad "$f does not speak of the local gate"
 done
-for f in SKILL.md references/workflow.md references/procedures/review-merge.md references/roles.md \
+for f in references/procedures/review-merge.md references/roles.md \
          references/profile.md references/pitfalls.md; do
   has "$f" 'ci-watch.sh' && ok "$f names scripts/ci-watch.sh" || bad "$f does not name ci-watch.sh"
 done
 has references/procedures/review-merge.md 'run_in_background' \
   && has references/procedures/review-merge.md 'new watch for the new head\|new CI watch for the new head' \
-  && has references/procedures/review-merge.md 'match-head-commit' \
   && has references/procedures/review-merge.md 'only when CI is green on the reported head' \
   && ok "review-merge: background watch, a new watch after fixes, merge on green reported head" \
   || bad "review-merge lacks the background watch, re-watch after fixes or the merge condition"
@@ -320,7 +317,7 @@ for f in SKILL.md references/workflow.md references/profile.md references/pitfal
   [ -f "$skill/$f" ] && ! grep -q '50% of \(the unit.s \)\?soft' "$skill/$f" && ok "$f has no 50%-of-soft rule" || bad "$f is missing or still has the 50%-of-soft rule"
 done
 # Coordinator 250k/450k (#142; C-015), C-017 defaults (#24): Reviewer size trigger, one ledger commit per turn.
-for pair in 'SKILL.md|coordinator 250k / 450k' 'references/profile.md|coordinator soft 250k, hard 450k'; do
+for pair in 'references/sessions.md|coordinator 250k soft, 450k hard' 'references/profile.md|coordinator soft 250k, hard 450k'; do
   f="${pair%%|*}"
   has "$f" "${pair#*|}" && has "$f" '--role coordinator' && ok "$f gives the coordinator 250k / 450k" || bad "$f lacks the coordinator 250k / 450k"
 done
@@ -330,7 +327,7 @@ if grep -r '300k\|300000' "$plugin" | grep -v '/references/pitfalls.md:' >/dev/n
 ! grep -rq 'soft 400k, hard 700k' "$skill" && ok "no 400k / 700k coordinator default left" || bad "an old 700k coordinator default is left"
 # #149: the Reviewer on every PR and every new head; no size threshold is left.
 for f in references/procedures/review-merge.md references/profile.md \
-         references/workflow.md references/token-economy.md; do
+         references/token-economy.md; do
   has "$f" 'every PR and every new head' && ! has "$f" '400 changed lines' && ! has "$f" '25 hand-written files' \
     && ok "$f: Reviewer on every PR and every new head, no size trigger" || bad "$f keeps a Reviewer size trigger or lacks every PR and every new head"
 done
@@ -338,11 +335,12 @@ for f in references/state-files.md references/procedures/review-merge.md; do
   has "$f" 'one ledger commit\|one commit' && ok "$f batches ledger commits per turn" || bad "$f lacks one ledger commit per turn"
 done
 # Archive fallback: two calls, then rename "(old)" and one batched owner line.
-for f in references/sessions.md references/procedures/review-merge.md; do
-  has "$f" '(old)' && has "$f" 'Archive finished sessions: <names>' \
-    && ok "$f gives the archive fallback (rename (old), one owner line)" \
-    || bad "$f does not give the archive fallback (rename \"(old)\", one line \"Archive finished sessions: <names>\")"
-done
+has references/sessions.md '(old)' && has references/sessions.md 'Archive finished sessions: <names>' \
+  && ok "sessions.md gives the archive fallback (rename (old), one owner line)" \
+  || bad "sessions.md does not give the archive fallback (rename \"(old)\", one line \"Archive finished sessions: <names>\")"
+has references/procedures/review-merge.md 'archive procedure' && has references/procedures/review-merge.md 'references/sessions.md' \
+  && ! grep -q 'archive_session\|Archive finished sessions' "$skill/references/procedures/review-merge.md" \
+  && ok "review-merge points at the archive procedure, no restated copy" || bad "review-merge restates or lacks the archive procedure link"
 # handover links the archive procedure in sessions.md instead of restating it (one home).
 has references/procedures/handover.md 'archive procedure in' && has references/procedures/handover.md 'references/sessions.md' \
   && ! grep -q 'Archive finished sessions' "$skill/references/procedures/handover.md" \
@@ -361,19 +359,19 @@ has references/templates/COORDINATION.md 'Pending starts' && ok "COORDINATION te
 [[ -f "$skill/references/templates/ops-brief.md" ]] && has references/templates/ops-brief.md 'No PR' \
   && ok "ops-brief template exists" || bad "ops-brief template missing"
 has references/templates/unit-brief.md 'Cross-lane mini-exception' && ok "unit-brief has the cross-lane mini-exception" || bad "unit-brief lacks the cross-lane mini-exception"
-for f in references/procedures/review-merge.md references/workflow.md; do
+for f in references/procedures/review-merge.md; do
   has "$f" '[Ff]ix commits' && has "$f" 'fix range' && has "$f" 'contract or migration PR first\|contract or' && ok "$f: Reviewer re-run on fix commits and the risk split" \
     || bad "$f lacks the fix-commit re-review / risk split rule"
 done
-has references/workflow.md 'waits on <project>#N' && has references/workflow.md 'self-report' \
-  && ok "workflow: cross-project items and measured context" || bad "workflow lacks cross-project / measured-context rules"
-for f in references/procedures/milestone-close.md references/workflow.md references/procedures/kickoff.md references/pitfalls.md; do
+has references/state-files.md 'waits on <project>#N' && has references/sessions.md 'self-report' \
+  && ok "state-files: cross-project items; sessions: measured context" || bad "cross-project item (state-files) or measured context (sessions) missing"
+for f in references/procedures/milestone-close.md references/procedures/kickoff.md references/pitfalls.md; do
   has "$f" 'release/vX.Y.Z' && has "$f" 'back-merge' && ok "$f: release standard (release/vX.Y.Z, back-merge)" || bad "$f lacks the release standard"
 done
-has references/procedures/review-merge.md 'gh issue close' && ok "review-merge: coordinator closes the linked issue" || bad "review-merge lacks gh issue close"
+grep -q 'closingIssuesReferences' "$plugin/scripts/merge-pr.sh" && ok "merge-pr.sh closes the linked issue" || bad "merge-pr.sh does not close the linked issue"
 # One call per ledger commit (#50): the skill, state files and procedures that commit the
 # ledger name ledger-commit.sh; none still asks for a separate lint before the commit.
-for f in SKILL.md references/state-files.md references/pitfalls.md references/workflow.md \
+for f in SKILL.md references/state-files.md references/pitfalls.md \
          references/procedures/audit.md references/procedures/handover.md references/procedures/kickoff.md \
          references/procedures/milestone-start.md references/procedures/review-merge.md \
          references/procedures/status.md references/procedures/ticket.md references/procedures/token-audit.md; do
@@ -395,7 +393,7 @@ has ../../agents/reviewer.md 'Head: <full head SHA you reviewed>' && has ../../a
   && has ../../agents/reviewer.md 'the first three lines exactly' && ok "reviewer: output carries the PR and the full head" || bad "reviewer output lacks PR or Head"
 python3 -I -c 'import json,sys; h=json.load(open(sys.argv[1]))["hooks"]["SubagentStop"]; assert any("reviewer-verdict.sh" in x["command"] for e in h for x in e["hooks"])' \
   "$plugin/hooks/hooks.json" && ok "hooks.json runs reviewer-verdict.sh on SubagentStop" || bad "reviewer-verdict.sh not on SubagentStop"
-grep -q 'no Reviewer record' "$skill/SKILL.md" && ok "SKILL lists the Antigravity verdict gap" || bad "SKILL lacks the Antigravity verdict gap"
+grep -q 'no Reviewer record' "$skill/references/runtimes.md" && ok "runtimes.md lists the Antigravity verdict gap" || bad "runtimes.md lacks the Antigravity verdict gap"
 mp="$plugin/scripts/merge-pr.sh"
 [[ -x "$mp" ]] && ok "scripts/merge-pr.sh exists" || bad "scripts/merge-pr.sh missing"
 for word in '--delete-branch' '--match-head-commit' 'merged. Next:' 'pending_add' 'next_exempt'; do
@@ -441,7 +439,7 @@ PY5
 # builder link to it; the profile may override it per unit.
 ss=references/sessions.md
 has $ss 'Subagent or session (delegation split)' && has $ss '150k' && has $ss 'Draft: required' \
-  && has $ss 'Override per unit' && has $ss 'agent id' && has $ss 'invoke_subagent' && has $ss 'swarm(action="add"' \
+  && has $ss 'Override per unit' && has $ss 'agent id' && has $ss '`runtimes.md`' \
   && ok "sessions.md is the home of the delegation split" || bad "sessions.md lacks the delegation split"
 for f in references/profile.md references/templates/PROFILE.md references/procedures/milestone-start.md \
          references/procedures/review-merge.md ../../agents/oneoff-builder.md; do
@@ -452,8 +450,8 @@ has references/profile.md 'Delegation: <unit>' && has references/templates/PROFI
   && ok "profile: per-unit Delegation override" || bad "profile lacks the per-unit Delegation override"
 has references/procedures/review-merge.md 'findings only' && has ../../agents/oneoff-builder.md 'findings only' \
   && ok "fix rounds on a subagent PR: resume, else fresh builder with PR + findings" || bad "subagent fix rounds missing"
-has SKILL.md 'invoke_subagent' && has SKILL.md 'split: `references/sessions.md`' \
-  && ok "SKILL runtime map links the split for both runtimes" || bad "SKILL runtime map lacks the split link"
+has references/runtimes.md 'invoke_subagent' && has references/runtimes.md 'swarm(action="add"' && has references/runtimes.md 'split: `sessions.md`' \
+  && ok "runtimes.md maps the split for both runtimes" || bad "runtimes.md lacks the split map"
 # Staffing caps (#53): one home in sessions.md (5 working, 10 starts per owner message, the rest
 # to Pending starts, another repo only user_asked, Antigravity no cap); linked from SKILL item 5
 # and milestone-start; the template's Pending starts names the caps; audit reports old lines.
@@ -461,7 +459,7 @@ has $ss '## Staffing caps' && has $ss 'at most 5 working at once and at most 10 
   && has $ss 'Pending starts' && has $ss 'next owner turn' && has $ss 'initiation: "user_asked"' \
   && has $ss 'never proposed as a card' && has $ss 'Antigravity:\*\* no cap' \
   && ok "sessions.md is the home of the staffing caps" || bad "sessions.md lacks the staffing caps (5 / 10 / Pending starts / user_asked / Antigravity)"
-has SKILL.md 'Starting sessions.*caps: `sessions.md`' && ok "SKILL item 5 links the staffing caps" || bad "SKILL item 5 lacks the caps link"
+has SKILL.md 'starting sessions.*caps: `sessions.md`' && ok "SKILL item 5 links the staffing caps" || bad "SKILL item 5 lacks the caps link"
 has references/procedures/milestone-start.md 'Staffing caps' && has references/procedures/milestone-start.md '5 agents' \
   && has references/procedures/milestone-start.md '10 starts per owner message' && has references/procedures/milestone-start.md 'Pending' \
   && ok "milestone-start staffs within the caps" || bad "milestone-start lacks the staffing caps"
@@ -471,11 +469,11 @@ has references/procedures/audit.md 'Pending starts:\*\*' && has references/proce
   && ok "audit reports pending starts older than one owner turn" || bad "audit lacks the pending-starts check"
 # Archive alone (#52): archive_session goes alone in its own message (one home sessions.md);
 # SKILL, review-merge step 6 and pitfalls say it once; Antigravity keeps swarm kill.
-for f in references/sessions.md SKILL.md references/procedures/review-merge.md references/pitfalls.md; do
+for f in references/sessions.md references/pitfalls.md; do
   has "$f" 'alone in its own message' && ok "$f: archive_session alone in its own message" \
     || bad "$f does not send archive_session alone in its own message"
 done
-has references/sessions.md 'never in parallel' && has SKILL.md 'swarm(action="kill"' \
+has references/sessions.md 'never in parallel' && has references/runtimes.md 'swarm(action="kill"' \
   && ok "archive alone: never in parallel; Antigravity swarm kill kept" || bad "archive alone lacks never-in-parallel or swarm kill"
 # No project decision ids in kit text (#51): an id like C-015 means another rule in another
 # ledger. Skill (except templates/), agents, commands, hooks and check-context.sh say the rule or
@@ -634,10 +632,11 @@ has references/procedures/audit.md 'Owner merge asks:\*\*' && has references/pro
 # Runtime parity (#55): SKILL lists what Antigravity does not enforce and where its release
 # install comes from; README documents that install. (The two manifest versions: the
 # "the two plugin.json files agree" check above.)
-has SKILL.md 'Silent: the merge reminder and the Next-sent note' && has SKILL.md 'No builder exemption in the edit guard' \
-  && has SKILL.md 'no merge let-through in the rotation guard' && has SKILL.md '`UNVERIFIED` whether PreInvocation hooks run' \
-  && has SKILL.md 'scripts/ag-install.sh' && ! has SKILL.md 'mechanical hook guards' \
-  && ok "SKILL lists what Antigravity does not enforce" || bad "SKILL runtime section lacks the Antigravity differences"
+rt=references/runtimes.md
+has $rt 'Silent: the merge reminder and the Next-sent note' && has $rt 'No builder exemption in the edit guard' \
+  && has $rt 'no merge let-through in the rotation guard' && has $rt '`UNVERIFIED` whether PreInvocation hooks run' \
+  && has $rt 'scripts/ag-install.sh' && has SKILL.md '`references/runtimes.md`' \
+  && ok "runtimes.md lists what Antigravity does not enforce; SKILL points to it" || bad "runtimes.md lacks the Antigravity differences or SKILL does not point to it"
 grep -q 'ag-install.sh --check' "$root/README.md" && grep -q 'release tag' "$root/README.md" \
   && ok "README documents the Antigravity release install" || bad "README lacks the Antigravity release install"
 # Kit upgrade path (#54): every changelog entry newer than 0.10.0 (audit step 14 starts there) has an Upgrade list; the
@@ -759,7 +758,57 @@ need("ticket", t, "new **large** group; never for a small or urgent issue", "**o
      '"Objections" and "Rejected options"')
 assert t.index("short challenge first") < t.index("1. From `coordination/PROFILE.md`"), "ticket: challenge before the steps"
 PY6
-n=$(python3 -I -c 'import sys; print(len(open(sys.argv[1], encoding="utf-8").read()))' "$skill/SKILL.md")
-[ "$n" -le 12000 ] && ok "SKILL.md is $n characters (budget 12,000)" || bad "SKILL.md is $n characters, over the 12,000 budget"
+# Lean kit text (#144): each rule is said in its home and pointed to elsewhere; every file the
+# workflow index names exists; pitfalls.md is history no step asks to read; each pack opens with
+# its checklist; and every skill, agent and command file stays within its character budget.
+python3 -I - "$plugin" <<'PY' && ok "lean text: homes, pointers, history, packs, size budgets" || bad "lean text (#144): see above"
+import glob, os, re, sys
+p = sys.argv[1]; sk = "skills/coordinator/"; ref = sk + "references/"
+def read(f): return open(os.path.join(p, f), encoding="utf-8").read()
+def flat(f): return " ".join(read(f).split())
+errs = []
+md = sorted(os.path.relpath(f, p) for d in ("skills", "agents", "commands")
+            for f in glob.glob(os.path.join(p, d, "**", "*.md"), recursive=True))
+# Said in its home (all of them), at most once anywhere else.
+homes = {
+    r"short\s+and\s+complete,\s+with\s+nothing\s+redundant": [ref + "principles.md", ref + "templates/unit-brief.md", "agents/oneoff-builder.md"],
+    r"Silent:\s+the\s+merge\s+reminder": [ref + "runtimes.md"],
+    r"next\s+owner\s+desktop\s+turn": [ref + "sessions.md", ref + "procedures/handover.md"],
+    r"at\s+most\s+5\s+working\s+at\s+once": [ref + "sessions.md"],
+    r"Archive\s+finished\s+sessions": [ref + "sessions.md"],
+    r"(?i)same-session\s+cap": [ref + "procedures/review-merge.md", ref + "profile.md"],
+}
+for rx, hs in homes.items():
+    for h in hs:
+        if not re.search(rx, read(h)): errs.append(f"{rx}: missing from its home {h}")
+    for f in md:
+        if f not in hs and len(re.findall(rx, read(f))) > 1: errs.append(f"{rx}: copied into {f}")
+# Pointed to: the skill points at the homes it no longer repeats; every file the index names exists.
+for w in ("`references/sessions.md`", "`references/runtimes.md`", "`references/workflow.md`"):
+    if w not in flat(sk + "SKILL.md"): errs.append(f"SKILL.md does not point to {w}")
+for n in re.findall(r"`([a-z/-]+\.md)`", read(ref + "workflow.md")):
+    if not os.path.isfile(os.path.join(p, ref, n)): errs.append(f"workflow.md names a missing {n}")
+# pitfalls.md is history: no other file asks to read it.
+for f in md:
+    if f != ref + "pitfalls.md" and re.search(r"(?i)read\b[^\n]{0,40}pitfalls|pitfalls\.md`? \(read", read(f)):
+        errs.append(f"{f} asks to read pitfalls.md")
+if "History, not a procedure" not in read(ref + "pitfalls.md"): errs.append("pitfalls.md does not say it is history")
+# Each pack puts its checklist first.
+for f in md:
+    if f.startswith(ref + "packs/"):
+        first = re.search(r"^## (.*)$", read(f), re.M)
+        if not first or not first.group(1).startswith("Checklist"): errs.append(f"{f}: the checklist is not first")
+# Command files stay thin wrappers (kept: each is a slash entry the owner may type, loaded only
+# when typed); every reference, agent and the skill has a character budget.
+budget = {sk + "SKILL.md": 7500, ref + "workflow.md": 2500, ref + "sessions.md": 8000,
+          ref + "procedures/review-merge.md": 9000, ref + "state-files.md": 9000,
+          ref + "pitfalls.md": 12500, ref + "profile.md": 16000}
+for f in md:
+    cap = budget.get(f, 600 if f.startswith("commands/") else 5000 if f.startswith("agents/") else 10000)
+    n = len(read(f))
+    if n > cap: errs.append(f"{f} is {n} characters, over its budget {cap}")
+for e in errs: print("  " + e)
+sys.exit(1 if errs else 0)
+PY
 echo "passed $pass, failed $failn"
 [[ $failn -eq 0 ]]
