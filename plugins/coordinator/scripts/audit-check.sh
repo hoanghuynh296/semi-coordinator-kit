@@ -19,18 +19,19 @@ command -v python3 >/dev/null 2>&1 || { echo "audit-check: python3 missing" >&2;
 here="$(cd "$(dirname "$0")" && pwd -P)"
 
 exec python3 -I - "$here" "$BASH" "$@" <<'PY'
-import json, os, re, subprocess, sys
+import datetime, json, os, re, signal, subprocess, sys
 
 here, bash, argv = sys.argv[1], sys.argv[2], sys.argv[3:]
 KIT_REPO = "hoanghuynh296/semi-coordinator-kit"
 LOCK = ".claude/lean-tools.lock.json"
-MAX_PRS = 15
+MAX_PRS, MAX_DAYS = 15, 14  # the ceiling of a unit whose PROFILE.md "Release" cell names none
+TIMEOUT = int(os.environ.get("COORDINATOR_AUDIT_TIMEOUT") or 600)  # seconds per script (tests)
 CHECKS = [  # id, what it looks at; the order of the output
     ("hook", "the ledger's lint pre-commit hook is installed and current"),
     ("lint", "ledger-lint.sh errors and warnings"),
     ("drift", "open PRs, open issues and commits ahead against the ledger and ROADMAP.md"),
     ("groups", "open issues outside every release group; complete, unreleased groups"),
-    ("ceiling", "units over %d PRs ahead (days: lint)" % MAX_PRS),
+    ("ceiling", "units past their ceiling: PRs or days ahead, from the PROFILE.md Release cell"),
     ("idle", "a unit with waiting work and nothing in progress"),
     ("backlog", "fewer than two next issues for a unit"),
     ("debt", "verification debt rows with empty fields or no issue"),
@@ -92,11 +93,21 @@ def skip(text):
 
 def run(args, timeout=60):  # (exit code, stdout, last error line)
     try:
-        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout, errors="replace")
-    except (OSError, subprocess.TimeoutExpired) as e:
+        p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             errors="replace", start_new_session=True)
+    except OSError as e:
         return 127, "", str(e)
-    err = (p.stderr or p.stdout).strip().splitlines()
-    return p.returncode, p.stdout, err[-1] if err else "exit %d" % p.returncode
+    try:
+        out, errs = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)  # its children too: they hold the pipes
+        except OSError:
+            pass
+        p.communicate()
+        return 124, "", "no answer in %ss" % timeout
+    err = (errs or out).strip().splitlines()
+    return p.returncode, out, err[-1] if err else "exit %d" % p.returncode
 def git(d, *args):
     rc, out, _ = run(["git", "-C", d] + list(args))
     return out.strip() if rc == 0 else None
@@ -108,8 +119,8 @@ def gh(*args):  # parsed JSON; raises LookupError
         return json.loads(out)
     except ValueError:
         raise LookupError("gh answered no JSON")
-def script(name, *args):
-    return run([bash, os.path.join(here, name)] + list(args), timeout=600)
+def script(name, *args, timeout=TIMEOUT):
+    return run([bash, os.path.join(here, name)] + list(args), timeout=timeout)
 
 def read(*parts):
     try:
@@ -168,7 +179,7 @@ def of_repo(prefix, repo):  # a bare number, or an alias no unit answers to, may
 
 # ---- the ledger's unit rows --------------------------------------------------------------
 paths = {}  # unit name -> the values of its PROFILE "Repo / path" cell
-tools = {}
+tools, release = {}, {}
 for head, cells in tables(profile):
     if head[0] != "unit":
         continue
@@ -176,6 +187,9 @@ for head, cells in tables(profile):
     for k, v in row.items():
         if k.startswith("repo"):
             paths[cells[0].lower()] = [x.strip() for x in (re.findall(r"`([^`]+)`", v) or v.split(","))]
+    for k, v in row.items():
+        if re.match(r"release(?!d)", k):  # "Release", not "Released by"
+            release[cells[0].lower()] = v
     if "tools" in row:
         tools[cells[0].lower()] = row["tools"]
 
@@ -214,8 +228,9 @@ for head, cells in tables(coordination):
     ahead = next((v for k, v in row.items() if "ahead" in k), "")
     m = re.match(r"\s*\**(\d+)\b", ahead)
     n = int(m.group(1)) if m else 0 if re.match(r"(?i)\s*(nothing|none|no|[-–—])?\s*($|[;,(])", ahead) else None
+    since = re.search(r"since\s+(\d{4}-\d{2}-\d{2})", ahead)
     units.append({"name": name, "repos": mapped(name.lower()), "busy": open_refs(row.get("in progress", "")),
-                  "ahead": n})
+                  "ahead": n, "since": since.group(1) if since else ""})
 
 def busy(repo):
     return {n for u in units if repo in u["repos"] for p, n in u["busy"] if of_repo(p, repo)}
@@ -282,9 +297,11 @@ def check_hook():
 
 def check_lint():
     rc, out, err = script("ledger-lint.sh", ledger)
-    if rc not in (0, 1):
+    if rc not in (0, 1) or "ledger-lint: " not in out:
         return skip(err)
     for line in out.splitlines():
+        if units and "unit ahead of its release since" in line:
+            continue  # the ceiling check reads the unit's own ceiling
         if line.startswith(("error:", "warning:")):
             find(line)
 
@@ -353,22 +370,31 @@ def ahead():
         except (LookupError, KeyError, TypeError) as e:
             skip("%s: %s...%s: %s" % (r["slug"], rel, integ, e))
             continue
-        prs = set()
+        prs, other = set(), 0
         for x in commits:
             first = x["commit"]["message"].split("\n", 1)[0]
-            if re.search(r"(?i)from \S+/(backmerge|release)/", first):
+            if re.search(r"(?i)from \S+/(backmerge|release)/", first) \
+                    or re.match(r"Merge (remote-tracking )?branch '(origin/)?%s'" % re.escape(rel), first):
                 continue
             m = re.match(r"Merge pull request #(\d+)", first) or re.search(r"\(#(\d+)\)$", first)
-            m and prs.add(m.group(1))
+            if m:
+                prs.add(m.group(1))
+            else:
+                other += 1
+        said = None if any(u["ahead"] is None or len(u["repos"]) > 1 for u in rows) else sum(u["ahead"] for u in rows)
+        rebase = re.search(r"(?i)merge method:\**[ \t`]*rebase", profile)
+        if (other and not prs) or (rebase and total):
+            skip("%s: %d commits ahead carry no PR number to count (rebase merge?): compare with the "
+                 "ledger (%s PRs) by hand" % (r["slug"], total, "?" if said is None else said))
+            continue
         if len(commits) < total:
             skip("%s: %d commits ahead, too many to count PRs: compare by hand" % (r["slug"], total))
             continue
         r["prs_ahead"] = len(prs)
-        if any(u["ahead"] is None or len(u["repos"]) > 1 for u in rows):
+        if said is None:
             skip("%s: %d PRs (%d commits) ahead: compare with the ledger by hand" % (r["slug"], len(prs), total))
             continue
-        said = sum(u["ahead"] for u in rows)
-        if said != len(prs) or (total and not said):
+        if said != len(prs):
             find("%s: the ledger says %d PRs ahead, GitHub %d (%d commits): fix the ledger"
                  % (r["slug"], said, len(prs), total))
 
@@ -387,12 +413,28 @@ def check_groups():
         if g["items"] and all(it["done"] or closed(it) for it in g["items"]):
             find("'%s' has every issue closed and is not released: releasing it is the next item" % g["title"])
 
+def ceiling(unit):  # (PRs, days): "ceiling 2 weeks or 15 PRs" in the unit's Release cell
+    cell = release.get(unit, "")
+    cell = cell[max(cell.lower().find("ceiling"), 0):]
+    prs = re.search(r"(\d+)\s*PRs?\b", cell)
+    span = re.search(r"(\d+)\s*(week|day)s?\b", cell)
+    days = int(span.group(1)) * (7 if span.group(2) == "week" else 1) if span else MAX_DAYS
+    return int(prs.group(1)) if prs else MAX_PRS, days
+
 def check_ceiling():
     for u in units:
         n = max([u["ahead"] or 0] + [r.get("prs_ahead", 0) for r in u["repos"]])
-        if n > MAX_PRS:
-            find("%s: %d PRs ahead, over %d (or the profile's ceiling): no new feature issue; split the "
-                 "group and release what is verified, or finish it" % (u["name"], n, MAX_PRS))
+        max_prs, max_days = ceiling(u["name"].lower())
+        try:
+            age = (datetime.date.today() - datetime.date.fromisoformat(u["since"])).days if n else 0
+        except ValueError:
+            age = 0
+        over = ["%d PRs ahead (ceiling %d)" % (n, max_prs)] if n > max_prs else []
+        if age > max_days:
+            over.append("ahead for %d days (ceiling %d)" % (age, max_days))
+        if over:
+            find("%s: %s: no new feature issue; split the group and release what is verified, or finish it"
+                 % (u["name"], ", ".join(over)))
 
 def waiting(u):  # (the issues next for a unit, not in progress; blocked ones; its list says none)
     key = u["name"].lower()
@@ -459,7 +501,7 @@ def check_debt():
 
 def check_agents():
     rc, out, err = script("agents-lint.sh", "--ledger", ledger, *[r["top"] for r in repos])
-    if rc != 0:
+    if rc != 0 or "agents-lint: " not in out:
         return skip(err)
     unit = ""
     for line in out.splitlines():
@@ -499,7 +541,8 @@ def check_sessions():
     if why:
         return skip(why)
     if sessions["full"]:
-        skip("the list has %d rows, its limit: list again with a higher limit" % len(sessions["rows"]))
+        skip("the list has %d rows and may be cut off: list again with a higher limit and pass it as "
+             "--limit <n>" % len(sessions["rows"]))
     for s in sessions["rows"]:
         title = s.get("title") or s.get("name") or "?"
         if s.get("isArchived") or not under_project(s.get("cwd")):
@@ -508,8 +551,10 @@ def check_sessions():
         if "(old)" in title:
             if s.get("isRunning") or s.get("state") == "working":
                 find("'%s' is working: renamed by mistake, rename it back or stop it" % title)
-        elif state == "MERGED" and not title.startswith("Coordinator:") and not s.get("prLinkedByClaude"):
-            find("'%s': its PR merged; a per-issue agent is archived now (archive_session, sessions.md)" % title)
+        elif state == "MERGED" and not title.startswith("Coordinator:"):
+            note = " (PR linked by Claude: check it is the session's own)" if s.get("prLinkedByClaude") else ""
+            find("'%s': its PR merged%s; a per-issue agent is archived now (archive_session, sessions.md)"
+                 % (title, note))
 
 def check_pending():
     for line in section(coordination, "Pending starts"):
@@ -528,9 +573,9 @@ def check_worktrees():
     args = args + ["--sessions", sessions_file, "--apply" if act else "--dry-run"]
     for d in discards:
         args += ["--discard", d]
-    rc, out, err = script("prune-worktrees.sh", *args)
-    if rc == 2:
-        return skip(err)
+    rc, out, err = script("prune-worktrees.sh", *args, timeout=None if act else TIMEOUT)
+    if rc not in (0, 1) or not re.search(r"(?m)^Summary", out):
+        skip("prune-worktrees.sh did not finish (%s): run it by hand" % err)
     for line in out.splitlines():
         if line.startswith("STRAY "):
             find(line + ": tell the owner")
@@ -539,7 +584,7 @@ def check_worktrees():
         elif line.startswith("KEEP ") and re.search(r": (uncommitted changes|HEAD \S+ is not)", line):
             find(line + ": a finished session's unsaved work goes to its unit (issue or message)")
         elif line.startswith("Summary") and not re.search(r"\b0 (removed|to remove)\b", line):
-            find(line if act else line + " (not removed: no --apply, or a cut-off session list)")
+            find(line if act else line + " (not removed: no --apply, or a cut-off session list: list again, --limit <n>)")
 
 def version(text):
     m = re.search(r"(\d+)\.(\d+)\.(\d+)", text or "")

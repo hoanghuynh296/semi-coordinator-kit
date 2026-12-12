@@ -8,12 +8,13 @@ message. Run this once per working day, before every handover, and whenever the 
 ## Run the checks
 
 Save `mcp__ccd_session_mgmt__list_sessions` (`include_archived: false`, `limit: 200`) as JSON to
-a scratch file, then, with every unit checkout:
+a scratch file, then, with every unit checkout and the longest command timeout:
 
 `bash "<plugin>/scripts/audit-check.sh" <ledger-dir> <each unit checkout> --sessions <file> --apply`
 
 It prints only findings, each with what to do: act on them all. An `unchecked` line is a check
-you do by hand or run again (`--list` names every check). `--apply` removes finished worktrees
+you do by hand or run again (`--list` names every check); a list as long as its `limit` is listed
+again with a higher one, passed as `--limit <n>`. `--apply` removes finished worktrees
 only (report the space freed). A preview that must stay needs `git worktree lock`. Generated
 files a unit's tools write into a worktree (for example `apps/*/AGENTS.md`) go in the profile and
 are passed as `--discard`. A group coordinator adds `--prune-root <the group's root folder>`.

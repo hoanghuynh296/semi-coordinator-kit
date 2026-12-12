@@ -124,9 +124,9 @@ EOF
 
 ## 2. Units
 
-| Unit | Repo / path | Owns | Tools |
-|---|---|---|---|
-| app | acme/app | all | none |
+| Unit | Repo / path | Owns | Tools | Released by | Release |
+|---|---|---|---|---|---|
+| app | acme/app | all | none | coordinator, 1 day | by group |
 
 ## 4. Flow
 
@@ -179,6 +179,32 @@ sed -i.bak 's/^- Integration branch: `develop`. Release branch: `main`./- Integr
 o="$(run)"
 hasnt "one branch for both: nothing to compare" "$o" "commits ahead"
 mv "$L/coordination/PROFILE.md.bak" "$L/coordination/PROFILE.md"
+
+echo "--- the ceiling of the unit's Release cell, merge methods"
+cp "$L/COORDINATION.md" "$w/c.bak"; cp "$L/coordination/PROFILE.md" "$w/p.bak"
+ago="$(date -v-10d +%Y-%m-%d 2>/dev/null || date -d '10 days ago' +%Y-%m-%d)"
+sed -i.bak "s/| 1 PR, since $today |/| 9 PRs, since $ago |/" "$L/COORDINATION.md"
+o="$(run)"; hasnt "9 PRs, 10 days: inside the default ceiling" "$o" "ceiling: "
+sed -i.bak 's/| by group |/| by group; ceiling 1 week or 8 PRs |/' "$L/coordination/PROFILE.md"
+o="$(run)"
+has "a ceiling below the default" "$o" "ceiling: app: 9 PRs ahead (ceiling 8), ahead for 10 days (ceiling 7)"
+sed -i.bak 's/ceiling 1 week or 8 PRs/ceiling 4 weeks or 20 PRs/' "$L/coordination/PROFILE.md"
+sed -i.bak "s/since $ago/since $(date -v-20d +%Y-%m-%d 2>/dev/null || date -d '20 days ago' +%Y-%m-%d)/" "$L/COORDINATION.md"
+o="$(run)"; hasnt "a longer ceiling: no 14-day warning either" "$o" "safety ceiling"
+cp "$w/c.bak" "$L/COORDINATION.md"; cp "$w/p.bak" "$L/coordination/PROFILE.md"
+echo '{"ahead_by":2,"commits":[{"commit":{"message":"fix a"}},{"commit":{"message":"fix b"}}]}' >"$FX/compare.json"
+o="$(run)"
+has "rebased commits without a PR number: by hand" "$o" "unchecked drift: acme/app: 2 commits ahead carry no PR number"
+hasnt "no false count of 0" "$o" "GitHub 0"
+sed -i.bak 's/Merge method: merge commit/Merge method: rebase/' "$L/coordination/PROFILE.md"
+echo '{"ahead_by":1,"commits":[{"commit":{"message":"fix a (#3)"}}]}' >"$FX/compare.json"
+o="$(run)"; has "a rebase profile: an issue number is no PR count" "$o" "1 commits ahead carry no PR number"
+cp "$w/p.bak" "$L/coordination/PROFILE.md"
+sed -i.bak "s/| 1 PR, since $today |/| 0 |/" "$L/COORDINATION.md"
+echo '{"ahead_by":1,"commits":[{"commit":{"message":"Merge pull request #18 from acme/backmerge/v1.0.0"}}]}' >"$FX/compare.json"
+o="$(run)"; hasnt "only the back-merge ahead, ledger 0: nothing" "$o" "drift: "
+cp "$w/c.bak" "$L/COORDINATION.md"; rm -f "$L/COORDINATION.md.bak" "$L/coordination/PROFILE.md.bak"
+clean_gh
 
 echo "--- every check reports"
 python3 -I - "$L" <<'PY'
@@ -233,16 +259,17 @@ done
 has "a closed In progress issue" "$o" "drift: app: In progress names #7"
 has "an open PR the ledger misses" "$o" "drift: acme/app: open PR #21 (claude/99-stray)"
 has "a closed issue not DONE" "$o" "#5 is closed and not marked DONE"
+has "over the default ceiling" "$o" "ceiling: app: 17 PRs ahead (ceiling 15)"
 has "PRs ahead against the ledger, back-merges not counted" "$o" "the ledger says 17 PRs ahead, GitHub 1 (3 commits)"
 has "an issue outside every group" "$o" "open issues in no release group of ROADMAP.md: #12 #30"
 has "an idle unit, its stale number aside" "$o" "idle: app: nothing in progress, 1 waiting, next #13"
 has "a complete unreleased group" "$o" "'Group Old → v1.0.1 (small)' has every issue closed"
 has "debt fields" "$o" "debt row without unit"
 has "debt on an agent without an issue" "$o" "debt waits on an agent with no issue"
-has "a merged PR session" "$o" "'app agent': its PR merged"
+has "a merged PR session" "$o" "'app agent': its PR merged; a per-issue"
 has "a working (old) session" "$o" "'app (old)' is working"
 hasnt "another project's session is left out" "$o" "other project"
-hasnt "a PR only Claude tied to a session is no reason to archive" "$o" "linked only"
+has "a PR Claude linked (an agent started from the ledger folder) is checked too" "$o" "'linked only': its PR merged (PR linked by Claude"
 has "the upgrade steps" "$o" "Kit: 0.1.0, this kit is $version"
 has "a newer release" "$o" "installed $version, newest release 99.0.0"
 has "stall ask with its action" "$o" "-> send that worker ONE message"
@@ -253,10 +280,30 @@ has "finished worktree counted" "$o" "not removed"
 echo "--- --apply and a cut-off session list"
 o="$(run --apply --limit 3)"
 has "a list as long as its limit is unchecked" "$o" "unchecked sessions: the list has 4 rows"
+has "it names --limit" "$o" "pass it as --limit <n>"
 [[ -d "$U/.claude/worktrees/done" ]] && ok "a cut-off list removes nothing" || bad "removed on a cut-off list" "$o"
 o="$(run --apply)"
 [[ ! -d "$U/.claude/worktrees/done" && -d "$U/.claude/worktrees/stall" ]] \
   && ok "--apply removes the finished worktree only" || bad "--apply" "$o"
+
+echo "--- a prune that fails, dies or hangs is not clean"
+cp -R "$plugin" "$w/fake"
+fake() { # <body of prune-worktrees.sh> [args]
+  printf '#!/usr/bin/env bash\n%s\n' "$1" >"$w/fake/scripts/prune-worktrees.sh"; shift
+  bash "$w/fake/scripts/audit-check.sh" "$L" "$U" --sessions "$w/sessions.json" "$@" 2>&1
+}
+o="$(fake 'echo "prune-worktrees: jq is required" >&2; exit 2')"
+has "bad arguments or no jq" "$o" "unchecked worktrees: prune-worktrees.sh did not finish (prune-worktrees: jq is required)"
+o="$(fake 'echo "STRAY /x: not registered"; kill -9 $$')"
+has "killed halfway: unchecked" "$o" "unchecked worktrees: prune-worktrees.sh did not finish"
+has "what it found is still shown" "$o" "worktrees: STRAY /x"
+o="$(fake 'exit 0')"
+has "no Summary line" "$o" "unchecked worktrees: prune-worktrees.sh did not finish"
+o="$(COORDINATOR_AUDIT_TIMEOUT=5 fake 'sleep 60')"
+has "hangs: unchecked" "$o" "unchecked worktrees: prune-worktrees.sh did not finish (no answer in 5s)"
+o="$(COORDINATOR_AUDIT_TIMEOUT=5 fake "sleep 8; : >'$w/removed'; echo 'Summary: 1 removed, 0 kept'" --apply)"
+[[ -f "$w/removed" ]] && ok "--apply: no timeout cuts the removal off" || bad "--apply was cut off" "$o"
+hasnt "and it is not unchecked" "$o" "unchecked worktrees"
 
 echo "--- what cannot be read is said"
 o="$(bash "$ac" "$L" "$U" 2>&1)"
