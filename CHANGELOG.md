@@ -4,6 +4,9 @@
   - The Reviewer reports every finding with a confidence and has no line cap; `CHANGES REQUIRED` or
     `BLOCK` needs a `high` or `medium` one, and `low` findings do not block (#190; trial
     `trials/reviewer-recall`). The merge reminder points at review-merge steps 7 to 9.
+  - The coordinator no longer checks gate evidence and diff scope itself before the Reviewer: it
+    acts on the Reviewer's `Scope:`, `Unverified:` and `Tests missing:` lines (trial
+    `trials/coordinator-recheck`). The author's pack check stays (trial `trials/pack-self-check`).
     **Upgrade:** none. Way back: revert.
 - **Unreleased:** kit prompts trimmed (#188, audit #187).
   - The "PR ready" hook says to run the Reviewer on this head; the merge reminder is one line.

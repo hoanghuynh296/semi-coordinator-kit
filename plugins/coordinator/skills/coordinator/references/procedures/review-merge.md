@@ -19,11 +19,7 @@ the "Review" section of `coordination/PROFILE.md` first. Fallbacks: the appendix
      owner task; watch again once it runs.
    A repo on the profile's `Repos without PR CI:` line: no watch; run the unit's full gate
    command (Gate column) on the head in a scratch worktree instead.
-   **Gate:** the profile's gate is green for this head: the local part from evidence you looked
-   at (or ran in a scratch worktree, never the agent's checkout), CI from the watch for the
-   reported head, never from the report alone. A gate nobody ran is not green; a skipped test is
-   not a pass (look at the test count).
-3. **Scope.** The diff stays inside the unit's ownership and the issue's scope; else send it back.
+3. **Scope and gate** are the Reviewer's check: you act on its reply (step 4) and on the watch.
 4. **Reviewer, on every PR and every new head.** Spawn `coordinator:reviewer` with repo, PR,
    head SHA, issue link, risk area and packs, with model and effort per `references/roles.md`,
    "Model and effort". Its `Verdict: APPROVE` for that head is the merge record: the
@@ -32,8 +28,8 @@ the "Review" section of `coordination/PROFILE.md` first. Fallbacks: the appendix
    `merge-pr.sh` checks that by content.
    - Read its `Scope:`, `Unverified:` and `Tests missing:` lines: outside the unit or the issue →
      send it back; a check the gate needs and nobody ran → not merged.
-   - Blocking findings (`high`, `medium`) → one batched message (with a red CI's failures); the agent fixes on the
-     same branch, reports "PR ready" again and waits again: from step 1, with a new CI watch for
+   - Blocking findings (`high`, `medium`) → one batched message (with a red CI's failures); the
+     agent fixes on the same branch, reports "PR ready" again and waits again: from step 1, with a new CI watch for
      the new head. Fix commits get the Reviewer on the fix range `<old head>..<new head>` with
      the earlier findings, a lower tier allowed (`references/token-economy.md`, rule 9).
    - The author may answer, with a reason, that a finding is outside the issue's scope: run the
