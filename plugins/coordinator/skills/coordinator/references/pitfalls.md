@@ -111,7 +111,7 @@ which lives in its home file.
     it never unbound. A rule that depends on memory failed (principle 7). → The app setting
     `auto_archive_on_pr_close` is off (`coordinator-register.md` checks it), and the
     coordinator archives each `per-issue` agent's session itself after merging its PR
-    (`sessions.md`); a hook after `gh pr merge` reminds it.
+    (`sessions.md`); `merge-pr.sh` prints the line.
 30. **Nested chains on rotation.** Each session started by another nested under it; rotations
     built chains (coordinator under coordinator, agent under replaced agent), and archiving a
     parent archived its side sessions. → All sessions are top-level peers: the starter detaches
