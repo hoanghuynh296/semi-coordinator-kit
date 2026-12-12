@@ -7,20 +7,18 @@ handover carries only what is in flight; see `references/state-files.md`.
 
 1. Measure the context (session tools, or
    `bash "<plugin>/scripts/check-context.sh" --profile <ledger> <session id>`; a `Coordinator: …`
-   session gets the coordinator thresholds, `--role coordinator` forces them). `SOFT`: send it no new issue and let it finish the current one; the handover is due before that PR merges. `HARD`: now.
-   Either way the note must exist before the session's last PR merges, since the coordinator
-   archives a `per-issue` session right after its PR merges. The coordinator itself: `SOFT` =
-   rotate at the next owner desktop turn, `HARD` = in this turn.
-2. **A unit's `standing` session:** send it one message asking it to (a) at `SOFT`, finish the
-   current issue first (PR, gate green; at `HARD`, stop at the next safe point), commit and push
-   its work, (b) move what it learned about the code into the unit's docs (in its open PR or a
+   session gets the coordinator thresholds, `--role coordinator` forces them). What `SOFT` and `HARD` ask of each
+   role: `references/sessions.md`, "Context thresholds and rotation". The note must exist before
+   the session's last PR merges, since the coordinator archives a `per-issue` session right after
+   its PR merges.
+2. **A unit's `standing` session:** send it one message asking it to (a) finish the current issue or stop, as its
+   threshold asks, commit and push its work, (b) move what it learned about the code into the unit's docs (in its open PR or a
    small docs PR), (c) write `coordination/handover/<unit>.md` in the ledger repo from
    `references/templates/handover.md` (at `HARD` fill every section: done, left in order,
    decisions, commands to re-run, traps), commit it (`ledger-commit.sh`), (d) report "handover written" with
    the file path, by message to "Coordinator: <project>". Do not
-   write it for the agent. `per-issue` sessions write no handover file: at `SOFT` they just finish the issue; at `HARD`
-   they write done, left, commands to re-run and traps into the PR (or the issue if there is
-   no PR yet), which the next session starts from.
+   write it for the agent. `per-issue` sessions write no handover file
+   (`sessions.md`); the next session starts from the PR or the issue.
 3. **Yourself:** first make the files true: `COORDINATION.md` (live state, no expired
    delegation), `ROADMAP.md` (order, debt), `DECISIONS.md` (anything decided this session).
    Run the `audit` procedure. Then write `coordination/handover/coordinator.md`: in flight, next

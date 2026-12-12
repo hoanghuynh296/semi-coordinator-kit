@@ -53,8 +53,8 @@ unit.
 1. Work arrives as an issue with acceptance criteria. One issue = one branch from fresh
    `<integration branch>` = one PR into it that closes the issue.
 2. Commit after every step. Push right after the first commit, then after every commit.
-3. Before every push check the branch's PR state. If its PR is already merged or closed, cut a
-   new branch from the integration branch and open a new PR.
+3. A refused push names a merged or closed PR: cut a new branch from the integration branch and
+   open a new PR.
 4. Gate: `<local command: lint and tests>` must be green before you report; CI
    (`<CI job>`) runs on the PR. Report "PR ready" as soon as the PR is pushed and the local
    gate is green: paste its evidence (the last lines of output; do not paraphrase it), the
@@ -74,10 +74,10 @@ unit.
 7. What you learn that the next session needs goes into this unit's docs in the same PR. Text
    you write to files is short and complete, with nothing redundant.
 8. Never merge your own PR. If review findings or a red CI come back, fix them on the same
-   branch, report "PR ready" again (new head SHA, CI state, local gate green) and wait again.
+   branch, report again (rule 4) and wait again.
 9. Anything that costs money is the owner's decision: flag it, do not choose it.
-10. Report only (a) PR ready (pushed, local gate green, head SHA, CI state), (b) blocked or decision needed, (c) handover
-    written, (d) `Draft ready:` for an issue that says `Draft: required` (live draft URL and fictional login, then end with the two buttons [Gửi ảnh] and [Duyệt] from the profile; screenshots only on [Gửi ảnh]; then wait for `Next: build #<n> (same session)`; `packs/ui-product.md`). End every report with `Context: <k tokens>` (your current context size). Every report is a message to the coordinator session by name ("Coordinator:
+10. Report only (a) PR ready (rule 4), (b) blocked or decision needed, (c) handover
+    written, (d) `Draft ready:` for an issue that says `Draft: required` (live draft URL and fictional login, then end with the two buttons [Send screenshots] and [Approve], labelled in the profile's owner language; screenshots only on the first; then wait for `Next: build #<n> (same session)`; `packs/ui-product.md`). End every report with `Context: <k tokens>` (your current context size). Every report is a message to the coordinator session by name ("Coordinator:
     <project>"); no turn-end note reaches it, so a report you do not send is lost. If a new
     coordinator tells you its name, report to that one from then on. <Subagent fallback: your
     final answer is the report; send no message.> At most <6> lines: issue,
@@ -97,13 +97,11 @@ unit.
     the tree is not clean or the branch cannot be made, report "blocked: <what>". Without
     "(same session)" stop. Do not name or start a next issue yourself. You run only when a
     message arrives, so the coordinator always sends that message after a merge.
-12. Context. Past <250k> (soft): do not stop mid-task. Finish the current issue (PR, gate
-    green), take no new one, write `coordination/handover/<unit>.md` in the ledger repo before
-    that PR merges, and report "rotate after #<n>". Past <400k> (hard): stop at the next safe
-    point (commit, push), write a full handover (done, left in order, decisions, commands to
-    re-run, traps), report "blocked: rotate". No new step. <`per-issue` units: no handover file.
-    At soft just finish the issue; at hard write the same sections into the PR (or the issue
-    if there is no PR yet) instead.>
+12. Context. Past <250k> (soft): finish the current issue (PR, gate green), take no new one,
+    write `coordination/handover/<unit>.md` in the ledger repo before that PR merges, report
+    "rotate after #<n>". Past <400k> (hard): stop at the next safe point (commit, push), write it
+    (done, left in order, decisions, commands to re-run, traps), report "blocked: rotate".
+    <`per-issue` units: no handover file. At hard those sections go into the PR, or the issue.>
 13. Tokens (`references/token-economy.md`): run only the affected tests locally (CI runs the
     full suite); return summaries, never full logs or dumps; wait for a long command inside one
     call, never in a poll loop; mechanical edits across many files are a script.
@@ -116,6 +114,4 @@ and local paths in the PR); ports; accounts; the local test commands.>
 
 ## Prompt (per round)
 
-Do #<n> (<link>). It has the goal, acceptance criteria, required checks and what is out of
-scope. Report "PR ready" as soon as the PR is pushed and the local gate is green (head SHA,
-CI state: pending, green or red; never wait for CI), then wait for `PR #<n> merged. Next: ...`.
+Do #<n> (<link>).

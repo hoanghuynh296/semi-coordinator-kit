@@ -22,7 +22,7 @@ Say what evidence the PR must carry.>
 
 Run: <light | standard | strong>/<effort>, <reason>
 
-Draft: <required | not needed>   (UI units under the `ui-product` pack only; omit elsewhere. Where a draft is possible, write `ask owner` until the owner answers [Làm nháp] / [Bỏ qua nháp])
+Draft: <required | not needed>   (UI units under the `ui-product` pack only; omit elsewhere. Where a draft is possible, write `ask owner` until the owner answers [Make draft] / [Skip draft])
 
 Live proof: <PR | waiting>, <the run that proves it>   (only built on an outside integration; omit elsewhere)
 Counts: a run of this PR's code against the real service, device or program (its vendor's own sandbox too, named): date, commit, call, what came back, no secrets.
@@ -49,8 +49,8 @@ Rules for the writer:
 - A contract or format change is its own issue and comes first.
 - Acceptance criteria describe outcomes, not steps.
 - A UI unit under the `ui-product` pack: the `Draft:` line is required. New screen, layout
-  change, or multi-step flow → the owner is asked ([Làm nháp] → `Draft: required`, [Bỏ qua
-  nháp] → `Draft: not needed`, note "draft skipped by owner"); otherwise `Draft: not needed`
+  change, or multi-step flow → the owner is asked ([Make draft] → `Draft: required`, [Skip
+  draft] → `Draft: not needed`, note "draft skipped by owner"); otherwise `Draft: not needed`
   (`packs/ui-product.md`, "A draft before the build", "Ask first").
 - `Run:` is the coordinator's pick, effort `medium` unless the task says otherwise
   (`references/roles.md`, "Model and effort").

@@ -84,7 +84,7 @@ while [[ "$rest" =~ $re ]]; do
   [[ " ${cmds[*]-} " == *"$c"* ]] || cmds+=("$c")
 done
 
-msg="Coordinator: an agent reported \"PR ready\". In THIS turn start the CI watch in the background (Bash with run_in_background), with the head SHA from the report: bash \"$plugin/scripts/ci-watch.sh\" <owner/repo> <N> <head sha>. Its exit wakes you when CI ends (green, red or stale-head); a green run wakes nobody else. Review in parallel (Reviewer if the profile requires it); merge only when CI is green on the reported head and the review passed (review-merge.md, steps 2 and 6)."
+msg="Coordinator: an agent reported \"PR ready\". In THIS turn start the CI watch in the background (Bash with run_in_background), with the head SHA from the report: bash \"$plugin/scripts/ci-watch.sh\" <owner/repo> <N> <head sha>. Its exit wakes you when CI ends (green, red or stale-head); a green run wakes nobody else. Run the Reviewer on this head in parallel (review-merge.md, step 4); merge only when CI is green on the reported head and the Reviewer passed it (steps 2 and 6)."
 [[ ${#cmds[@]} -gt 0 ]] && msg+=" For the PR(s) named: $(printf '%s; ' "${cmds[@]}")"
 if (( ag )); then
   printf '{"injectSteps":[{"systemMessage":{"systemMessage":%s}}]}\n' "$(json_string "${msg%; }")"

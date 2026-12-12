@@ -27,8 +27,8 @@ group, before step 1:
    seen this conversation. For a unit under the `ui-product` pack, set the `Draft:` line:
    a copy, bug, spacing or token fix, a design-system sync, or a change that follows an
    approved draft → `Draft: not needed` (rule-based, not asked). A new screen, a layout change,
-   or a multi-step flow: do not decide alone; write `Draft: ask owner` and ask [Làm nháp] /
-   [Bỏ qua nháp] before the agent starts (`packs/ui-product.md`, "Ask first"); the
+   or a multi-step flow: do not decide alone; write `Draft: ask owner` and ask [Make draft] /
+   [Skip draft] (in the profile's owner language) before the agent starts (`packs/ui-product.md`, "Ask first"); the
    answer sets `required` / `not needed`. Built on an outside
    integration: the `Live proof:` line ("Live proof" below).
 3. **Group and size.** Place the issue in a release group of the unit in `ROADMAP.md`, or start

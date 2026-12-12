@@ -338,11 +338,11 @@ for mode in jq python3; do
   echo "--- merge / Next / Stop via $mode"
   if [[ $mode == python3 ]]; then export COORDINATOR_NO_JQ=1; fi
   reset
-  expect_out "merge by coordinator: archive reminder"  "archive_session" "$(mr coord-1 'gh pr merge 12 --repo o/r --merge --delete-branch')"
+  expect_out "merge by coordinator: Next reminder"     "PR #12 merged. Next:" "$(mr coord-1 'gh pr merge 12 --repo o/r --merge --delete-branch')"
   expect_eq  "merge records o/r#12"                    "o/r#12 " "$(pend coord-1)"
-  expect_out "merge after &&: reminder"                "archive_session" "$(mr coord-1 'true && gh pr merge 13')"
+  expect_out "merge after &&: reminder"                "PR #13 merged. Next:" "$(mr coord-1 'true && gh pr merge 13')"
   expect_eq  "no --repo: repo from gh's url"           "o/r#12 o/r#13 " "$(pend coord-1)"
-  expect_out "merge reminder: archive alone (#52)"     "archive_session, alone in its own message" "$(mr coord-1 'gh pr merge 14 --repo o/r2 --merge')"
+  expect_out "merge reminder: points at step 9"       "review-merge.md, step 9" "$(mr coord-1 'gh pr merge 14 --repo o/r2 --merge')"
   expect_out "gh pr view: silent"                      EMPTY "$(mr coord-1 'gh pr view 12')"
   expect_out "merge by unregistered session: silent"   EMPTY "$(mr lane-7 'gh pr merge 12')"
   expect_eq  "unregistered: no state"                  "" "$(ls "$COORDINATOR_HOME/state" | grep lane-7 || true)"
