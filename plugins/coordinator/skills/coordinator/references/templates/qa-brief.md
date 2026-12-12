@@ -25,7 +25,5 @@ Exit criteria of <milestone> (from `coordination/ROADMAP.md`):
 4. Walk each persona's main flow on staging and note friction, broken copy, wrong language,
    missing empty and error states.
 5. The milestone closes only when the suite is green on staging. You give the verdict.
-6. One task at a time, as in `unit-brief.md`: a PR of yours is reported "PR ready" on push
-   (local gate green, head SHA, CI state; never wait for CI). After a report (a PR ready, a
-   suite run, the verdict) wait for the coordinator's next message (`PR #<n> merged. Next: ...` after a merge
-   of yours). Start nothing new on your own.
+6. One task at a time. Report and wait as in `unit-brief.md`, rules 4, 10 and 11; after a suite
+   run or the verdict, wait for the coordinator's next message too.

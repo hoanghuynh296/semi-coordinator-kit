@@ -3,8 +3,7 @@
 Write this before replacing a `standing` session or the coordinator, or before a long pause,
 and before the session's last PR merges (the coordinator archives a `per-issue` session right
 after its PR merges).
-Past the soft threshold, after finishing the current issue; past the hard one, at the next safe
-point, with every section filled.
+When, at each context threshold: `references/sessions.md`; past hard fill every section.
 Save it as `coordination/handover/<role>.md` in the ledger repo (overwrite the old one; git
 keeps history), commit and push. Only what is in flight belongs here. Knowledge about the code
 goes into the unit's own docs first; rules go into `PROFILE.md`; state goes into

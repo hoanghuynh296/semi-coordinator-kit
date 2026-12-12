@@ -111,7 +111,7 @@ which lives in its home file.
     it never unbound. A rule that depends on memory failed (principle 7). → The app setting
     `auto_archive_on_pr_close` is off (`coordinator-register.md` checks it), and the
     coordinator archives each `per-issue` agent's session itself after merging its PR
-    (`sessions.md`); a hook after `gh pr merge` reminds it.
+    (`sessions.md`); `merge-pr.sh` prints the line.
 30. **Nested chains on rotation.** Each session started by another nested under it; rotations
     built chains (coordinator under coordinator, agent under replaced agent), and archiving a
     parent archived its side sessions. → All sessions are top-level peers: the starter detaches
@@ -126,7 +126,7 @@ which lives in its home file.
 32. **Both sides waited for CI.** An agent pushed, saw CI queued on the single self-hosted
     runner and ended its turn: "I'll report once CI is green". Sessions run only when a message
     arrives; Auto-fix wakes an agent on CI failure only, so the green run woke nobody, and the
-    coordinator never heard "PR ready" (SME Hub PR #69, 2026-11-17; the mirror of 31). → Agents
+    coordinator never heard "PR ready" (2026-11-17; the mirror of 31). → Agents
     report "PR ready" on push, once the local gate is green, with the head SHA and the CI state;
     they never wait for CI. The coordinator owns the CI wait: on every "PR ready" it starts
     `scripts/ci-watch.sh <owner/repo> <N> <sha>` in the background in the same turn (the

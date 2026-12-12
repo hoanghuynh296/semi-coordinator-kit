@@ -155,14 +155,12 @@ has references/pitfalls.md 'Nested chains on rotation' && has references/pitfall
 # One issue, one full lifecycle (0.7.0): agents take one issue, report "PR ready" with their
 # context and wait for "PR #N merged. Next: ..."; the coordinator sends that in the merge turn,
 # and hooks enforce it.
-for f in references/templates/unit-brief.md references/templates/platform-brief.md \
-         references/templates/qa-brief.md ../../agents/oneoff-builder.md \
-         references/profile.md references/procedures/review-merge.md; do
+for f in references/templates/unit-brief.md ../../agents/oneoff-builder.md \
+         references/procedures/review-merge.md; do
   has "$f" 'PR #<n> merged. Next:' && ok "$f gives the merge notice \"PR #<n> merged. Next: ...\"" \
     || bad "$f does not give the merge notice format"
 done
-for f in references/templates/unit-brief.md ../../agents/oneoff-builder.md references/sessions.md \
-         references/profile.md; do
+for f in references/templates/unit-brief.md ../../agents/oneoff-builder.md references/sessions.md; do
   has "$f" 'Context: <k tokens>' && ok "$f: reports end with Context: <k tokens>" \
     || bad "$f does not end reports with \"Context: <k tokens>\""
 done
@@ -227,7 +225,8 @@ pre = " ".join(x["command"] for x in a["PreInvocation"]); st = " ".join(x["comma
 assert "ag-chain.sh prompt" in pre and "ci-watch-reminder.sh" in pre and "rotation-guard.sh:prompt" in pre
 assert "ag-chain.sh stop" in st and "next-guard.sh" in st and "rotation-guard.sh:stop" in st
 PY4
-for f in references/sessions.md references/procedures/handover.md; do
+has references/procedures/handover.md 'Context thresholds and rotation' && ok "handover points at the thresholds' home" || bad "handover does not point at sessions.md thresholds"
+for f in references/sessions.md; do
   tr '\n' ' ' <"$skill/$f" | tr -s ' ' | grep -q 'next owner desktop turn' && tr '\n' ' ' <"$skill/$f" | tr -s ' ' | grep -qi 'in this turn' \
     && ok "$f defines the coordinator's soft and hard" || bad "$f does not define coordinator soft (next owner desktop turn) / hard (in this turn)"
 done
@@ -246,18 +245,20 @@ has references/procedures/handover.md 'running: <agent>, <task>' && ok "handover
 # Agents report on push, the coordinator owns the CI wait (0.8.0): "PR ready" goes out once the
 # PR is pushed and the local gate is green, with head SHA and CI state; agents never wait for
 # CI; the coordinator starts scripts/ci-watch.sh in the background on every "PR ready".
-for f in references/templates/unit-brief.md references/templates/platform-brief.md \
-         references/templates/qa-brief.md ../../agents/oneoff-builder.md \
-         references/roles.md references/profile.md \
-         references/procedures/review-merge.md ../../hooks/session-start.sh; do
-  has "$f" 'never wait for CI\|never waiting for CI\|never waits for CI' \
+for f in references/templates/unit-brief.md ../../agents/oneoff-builder.md \
+         references/procedures/review-merge.md; do
+  has "$f" '[Nn]ever wait for CI\|never waiting for CI\|never waits for CI' \
     && ok "$f: agents never wait for CI" || bad "$f does not say agents never wait for CI"
   has "$f" 'head SHA\|<head sha>' && ok "$f: the report or watch names the head SHA" \
     || bad "$f does not name the head SHA"
 done
-for f in references/templates/unit-brief.md \
-         references/profile.md ../../hooks/session-start.sh; do
-  has "$f" 'local gate' && ok "$f: reports on the local gate" || bad "$f does not speak of the local gate"
+has references/templates/unit-brief.md 'local gate' && ok "unit-brief: reports on the local gate" || bad "unit-brief does not speak of the local gate"
+has ../../hooks/session-start.sh 'templates/unit-brief\.md' && has ../../hooks/session-start.sh 'rules 4, 10 and 11' \
+  && ok "session-start points at the brief's report and wait rules" || bad "session-start does not point at unit-brief.md rules 4, 10 and 11"
+for f in references/templates/platform-brief.md references/templates/qa-brief.md references/roles.md \
+         references/profile.md; do
+  has "$f" 'unit-brief\(\.md\)\?.\{0,40\}rules 4, 10 and 11' && ok "$f points at the brief's report and wait rules" \
+    || bad "$f does not point at unit-brief.md rules 4, 10 and 11"
 done
 for f in references/procedures/review-merge.md references/roles.md \
          references/profile.md references/pitfalls.md; do
@@ -414,7 +415,7 @@ rules = {  # name: (regex, homes)
     "archive alone": (r"alone\s+in\s+its\s+own\s+message", [sk + "sessions.md"]),
     "card cannot carry a folder": (r"card\s+cannot\s+carry", [sk + "sessions.md"]),
     "app start cap": (r"without\s+a\s+card", [sk + "sessions.md"]),
-    "PR ready on push": (r"never\s+wait(s|ing)?\s+for\s+CI", [sk + "templates/unit-brief.md", sk + "procedures/review-merge.md"]),
+    "PR ready on push": (r"(?i)never\s+wait(s|ing)?\s+for\s+CI", [sk + "templates/unit-brief.md", sk + "procedures/review-merge.md"]),
     "delegation split": (r"self-contained\s+one-round\s+work", [sk + "sessions.md"]),
     "needs a session": (r"blocked:\s+needs\s+a\s+session", [sk + "sessions.md", "agents/oneoff-builder.md"]),
 }
@@ -645,8 +646,8 @@ has $rt 'Silent: the merge reminder and the Next-sent note' && has $rt 'No build
   && ok "runtimes.md lists what Antigravity does not enforce; SKILL points to it" || bad "runtimes.md lacks the Antigravity differences or SKILL does not point to it"
 grep -q 'ag-install.sh --check' "$root/README.md" && grep -q 'release tag' "$root/README.md" \
   && ok "README documents the Antigravity release install" || bad "README lacks the Antigravity release install"
-# Kit upgrade path (#54): every changelog entry newer than 0.10.0 (audit step 14 starts there) has an Upgrade list; the
-# kit line of the SessionStart hook, audit step 14 and the release message are where it is used.
+# Kit upgrade path (#54): every changelog entry newer than 0.10.0 (the audit's kit check starts there) has an Upgrade list; the
+# kit line of the SessionStart hook, the audit's kit check and the release message are where it is used.
 missing="$(python3 -I - "$root/CHANGELOG.md" <<'PY'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -779,7 +780,7 @@ md = sorted(os.path.relpath(f, p) for d in ("skills", "agents", "commands")
 homes = {
     r"short\s+and\s+complete,\s+with\s+nothing\s+redundant": [ref + "principles.md", ref + "templates/unit-brief.md", "agents/oneoff-builder.md"],
     r"Silent:\s+the\s+merge\s+reminder": [ref + "runtimes.md"],
-    r"next\s+owner\s+desktop\s+turn": [ref + "sessions.md", ref + "procedures/handover.md"],
+    r"next\s+owner\s+desktop\s+turn": [ref + "sessions.md"],
     r"at\s+most\s+5\s+working\s+at\s+once": [ref + "sessions.md"],
     r"Archive\s+finished\s+sessions": [ref + "sessions.md"],
     r"(?i)same-session\s+cap": [ref + "procedures/review-merge.md", ref + "profile.md"],

@@ -120,6 +120,8 @@ refuses "the passage check fails on a missing passage" "found 0 times" passages 
 for d in "$root"/trials/*/; do
   d="${d%/}"; n="${d##*/}"
   [[ "$n" == __pycache__ ]] && continue
+  # A trial whose rule was later removed stays as history: its passage is in no doc.
+  grep -q "($n/results.md).*rule removed" "$root/trials/README.md" && continue
   out="$(passages "$d")" && ok "$n's passages are in its docs" || bad "$n: $out"
 done
 

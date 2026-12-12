@@ -31,7 +31,7 @@ Rules:
    pushed and that local gate is green, with the head SHA and the CI state then (pending,
    green or red); never wait for CI. The coordinator watches it.
 5. Open the PR yourself into the integration branch, closing the issue. Never merge.
-6. Before every push check the branch's PR state; if it is merged or closed, cut a new branch.
+6. A refused push names a merged or closed PR: cut a new branch from the integration branch.
 7. An investigation without code: write the findings into the issue or the PR, not into the
    coordinator's context; report the link. Text you write to files is short and complete, with
    nothing redundant.

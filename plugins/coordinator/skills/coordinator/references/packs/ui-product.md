@@ -45,8 +45,7 @@ short enough to check in one sitting.
 
 A new screen is approved by the owner as a draft before it is built for real (so the owner sees
 and corrects it before build time is spent). The draft is real app code with mock data, so nothing is
-redrawn later. The project's own standard (for Semi Group: `handbook/standards/ui-drafts.md`
-in the group ledger) gives the route, fixtures, viewports and checks; this pack gives the
+redrawn later. The project's own UI-draft standard gives the route, fixtures, viewports and checks; this pack gives the
 coordination around it.
 
 - **When.** Every task issue of a UI unit carries `Draft: required` or `Draft: not needed`
@@ -56,10 +55,10 @@ coordination around it.
 - **Ask first.** Where the rule says `required` (a draft is possible), the coordinator
   does not decide `Draft:` alone. Before it starts the agent it ends its turn asking the owner
   whether to make a draft to preview, with two `wrap_up` actions, labels in the owner's language
-  from the profile (Vietnamese: **[Làm nháp]** / **[Bỏ qua nháp]**; plain-text question where
+  from the profile (**[Make draft]** / **[Skip draft]**; plain-text question where
   `wrap_up` does not exist). Several such issues in one round: one message. The answer sets the
-  issue's line in the same turn the agent is started: [Làm nháp] → `Draft: required`; [Bỏ qua
-  nháp] → `Draft: not needed` and a note "draft skipped by owner". Skipped: the brief has no
+  issue's line in the same turn the agent is started: [Make draft] → `Draft: required`; [Skip
+  draft] → `Draft: not needed` and a note "draft skipped by owner". Skipped: the brief has no
   draft phase, the agent builds and opens the PR, and review needs no `Draft approved` comment.
 - **Phase 1, draft (agent).** The agent builds the screens on a route no menu links to (a
   `_draft` route) with typed mock fixtures, every state switchable, and runs the draft on its
@@ -68,18 +67,18 @@ coordination around it.
   production one). It reports to the coordinator by message. The FIRST line starts with
   `Draft ready:` (issue number), then the draft URL, the login if any, what is mocked, and
   `Context: <k tokens>`; no screenshot files by default. Then it ends its turn with two
-  `wrap_up` actions, labels in the owner's language from the profile (Vietnamese: **[Gửi ảnh]**
-  and **[Duyệt]**); where `wrap_up` does not exist, plain text asking the same. A local URL does
-  not open away from the Mac mini: when the owner is away, screenshots are the default. A draft
+  `wrap_up` actions, labels in the owner's language from the profile (**[Send screenshots]**
+  and **[Approve]**); where `wrap_up` does not exist, plain text asking the same. A local URL does
+  not open away from the machine that serves it: when the owner is away, screenshots are the default. A draft
   PR, if one is opened, is never merged as it is.
-  - **[Gửi ảnh]:** the agent sends three screenshots per screen with `SendUserFile`
+  - **[Send screenshots]:** the agent sends three screenshots per screen with `SendUserFile`
     (`<screen>-desktop.png`, `<screen>-ipad.png`, `<screen>-iphone.png`, plus key states; saved
     outside the worktree: untracked shots stop it being pruned; the group's worktree standard,
     if any).
-  - **[Duyệt]:** the agent stops its draft server and reports the approval to the coordinator.
+  - **[Approve]:** the agent stops its draft server and reports the approval to the coordinator.
 - **Phase 2, owner review.** The owner answers in the agent's session or to the coordinator:
   approve, or change requests. Change requests go to the agent, which edits the draft (same URL)
-  and reports `Draft ready:` again with the two buttons. On approval (**[Duyệt]**) the
+  and reports `Draft ready:` again with the two buttons. On approval (**[Approve]**) the
   coordinator comments `Draft approved: <YYYY-MM-DD>` on the issue (with a link to the owner's
   words, or "in chat"), notes it in the unit's row of `COORDINATION.md`, and sends the agent
   `Next: build #<n> (same session)`. The coordinator never approves a draft itself.
@@ -91,7 +90,7 @@ coordination around it.
   and reports "PR ready" as usual. A change beyond the approved draft goes back to the owner
   as a new `Draft ready:`, never straight into the PR.
 - **Waiting.** `Draft ready` is a waiting state like `PR ready`: the agent's turn may end
-  after it is sent, and an agent-side Stop hook (issue #10) accepts it as the report for the
+  after it is sent, and an agent-side Stop hook accepts it as the report for the
   turn.
 
 ## The manual pass

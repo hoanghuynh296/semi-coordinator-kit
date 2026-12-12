@@ -41,12 +41,9 @@ same-session rule (`procedures/review-merge.md` step 9; its cap is the Budgets l
 `per-issue` only works if the unit's `AGENTS.md` and docs carry everything a cold start needs.
 If a per-issue agent keeps asking the same questions, fix the docs, not the mode.
 
-In either mode an agent works one issue at a time through its full lifecycle: PR pushed,
-local gate green, "PR ready" (head SHA, CI state, ending `Context: <k tokens>`; never waiting
-for CI), review and CI fixes, then it waits for the coordinator's
-`PR #<n> merged. Next: <issue | handover | stand by | done>`. Never hand out a queue. The
-coordinator owns the CI wait: a background `scripts/ci-watch.sh` per "PR ready" (none for a repo
-on "Repos without PR CI", section 4 below).
+In either mode an agent works one issue at a time, reporting and waiting as
+`templates/unit-brief.md` rules 4, 10 and 11 say (never a queue); the coordinator owns the CI wait
+(`scripts/ci-watch.sh`; `procedures/review-merge.md` step 2).
 
 In either mode sessions are top-level peers that report by message (`references/sessions.md`);
 this is not a profile choice.
@@ -77,7 +74,7 @@ saving is claimed there. `install-guards.sh --tools "<groups>" <unit-dir>` merge
 `.claude/settings.json` (other keys kept, idempotent; what it adds is recorded in
 `.claude/lean-tools.lock.json` and only that is ever removed); commit both files through a PR
 (a session that already runs keeps its tools until it rotates).
-*Where it applies (#91).* A CLI session reads the settings of its own worktree. A desktop worktree
+*Where it applies.* A CLI session reads the settings of its own worktree. A desktop worktree
 session reads them from the root of the repo's **main checkout**, whatever its worktree holds: the
 set applies there only while the main checkout is on a commit that has both files, so
 fast-forward it after the merge (dirty or on another branch: the owner queue) and rotate. Without
@@ -177,13 +174,7 @@ effort"), so the profile names no model per unit or role. Only a project's own l
 older profile's model column, `Model per runtime` cells or "Models per task type" line stay
 valid as that project's limits until its next edit.
 
-- **Soft:** do not stop mid-task. The session finishes its current issue (PR, gate green),
-  takes no new one, writes its handover, and is replaced after that PR. The coordinator sends
-  it no new issues.
-- **Hard:** the session stops at the next safe point (commit, push), writes a full handover
-  (done, left in order, decisions, commands to re-run, traps) and reports "blocked: rotate".
-- Why two: one threshold that stops a session mid-task makes the fresh session re-read
-  everything, which costs more than it saves. The hard one is the safety margin.
+What soft and hard ask of each role: `references/sessions.md`, "Context thresholds and rotation".
 
 `check-context.sh --profile <ledger>` reads soft and hard per role from this section (a
 coordinator is a `Coordinator: …` session or `--role coordinator`) and reports `ok`, `SOFT` or

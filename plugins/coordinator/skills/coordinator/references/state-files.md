@@ -142,6 +142,6 @@ Outside the ledger, on each machine, in `~/.claude/coordinator/` (`$COORDINATOR_
 `sessions/` (registrations, `register.sh`), `state/<session>/` (per-session hook state),
 `verdicts/` (Reviewer records, `reviewer-verdict.sh`) and `give-ups.log` (one line
 `<UTC time> <guard> <session> <key>` per stop a Stop guard let through at its block cap; it
-survives unregister and rotation; `scripts/give-ups.sh [YYYY-MM-DD]` counts them, `audit.md`
-step 16). Only the hooks and the scripts write there, with the shell: the edit guard denies every
-edit tool there, and on the installed kit, in a registered coordinator session (#153).
+survives unregister and rotation; `scripts/give-ups.sh [YYYY-MM-DD]` counts them for the
+audit). Only the hooks and the scripts write there, with the shell: the edit guard denies every
+edit tool there, and on the installed kit, in a registered coordinator session.
