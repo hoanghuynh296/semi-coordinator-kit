@@ -17,7 +17,7 @@ project's `PROFILE.md` (see `profile.md` for when each one pays).
 |---|---|---|---|
 | Platform | unit agent | sole owner of shared and root files: CI, build files, workspace files, infra, deploy | product features |
 | QA | session per milestone | writes acceptance tests from the exit criteria before the code exists; runs them after merges; gives the milestone verdict | product code |
-| Reviewer | read-only subagent `coordinator:reviewer` | independent review of every PR head; verdict, PR, head and ranked findings in at most 17 lines | edits, pushes, comments on GitHub |
+| Reviewer | read-only subagent `coordinator:reviewer` | independent review of every PR head; verdict, PR, head and one ranked line per finding | edits, pushes, comments on GitHub |
 | One-off builder | subagent `coordinator:oneoff-builder` | a self-contained task outside any unit's queue (docs, fixtures, an investigation); pushes its own branch and opens a PR | long-lived ownership |
 
 ## Why these splits

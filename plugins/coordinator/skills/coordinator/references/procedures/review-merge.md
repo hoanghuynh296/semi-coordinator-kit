@@ -30,7 +30,7 @@ the "Review" section of `coordination/PROFILE.md` first. Fallbacks: the appendix
    SubagentStop hook writes it, never you, and `merge-pr.sh` merges nothing without it. An exempt
    back-merge (`backmerge/*`) or release (`release/*`) PR needs no Reviewer run of its own;
    `merge-pr.sh` checks that by content.
-   - Blocking findings → one batched message (with a red CI's failures); the agent fixes on the
+   - Blocking findings (`high`, `medium`) → one batched message (with a red CI's failures); the agent fixes on the
      same branch, reports "PR ready" again and waits again: from step 1, with a new CI watch for
      the new head. Fix commits get the Reviewer on the fix range `<old head>..<new head>` with
      the earlier findings, a lower tier allowed (`references/token-economy.md`, rule 9).
@@ -40,7 +40,7 @@ the "Review" section of `coordination/PROFILE.md` first. Fallbacks: the appendix
    - A subagent's PR: fix rounds per the delegation split in `references/sessions.md` (findings only).
    - A risk-area PR over the split limit (`ticket.md`): back to be split, the contract or
      migration PR first, then logic, then UI. A cross-lane mini-exception only if the issue names it.
-   - Non-blocking → a new issue, or a line under "Ideas" in `ROADMAP.md`.
+   - Non-blocking (`low`) → worth doing: a new issue, or a line under "Ideas" in `ROADMAP.md`.
 5. **Manual checks** the profile lists for this unit. `Draft: required` → the PR links the
    issue's `Draft approved: <date>` and has no `_draft` route or fixtures left (`packs/ui-product.md`;
    a "Draft ready" report is not a PR: no watch). Done → say what you checked. Not done → merge

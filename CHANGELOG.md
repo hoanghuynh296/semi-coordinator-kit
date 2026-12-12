@@ -1,5 +1,10 @@
 # Changelog
 
+- **Unreleased**
+  - The Reviewer reports every finding with a confidence and has no line cap; `CHANGES REQUIRED` or
+    `BLOCK` needs a `high` or `medium` one, and `low` findings do not block (#190; trial
+    `trials/reviewer-recall`). The merge reminder points at review-merge steps 7 to 9.
+    **Upgrade:** none. Way back: revert.
 - **Unreleased:** kit prompts trimmed (#188, audit #187).
   - The "PR ready" hook says to run the Reviewer on this head; the merge reminder is one line.
   - The "check the PR state before every push" rule is gone: the pre-push guard does it, and a
