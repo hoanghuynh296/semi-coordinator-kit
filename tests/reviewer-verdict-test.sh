@@ -50,8 +50,21 @@ PR: o/r#7
 Head: $H
 Tests missing: none"
 
+# No line cap (#190): every finding with its severity and confidence stays in an APPROVE record.
+LONG="Verdict: APPROVE
+PR: o/r#7
+Head: $H
+$(for i in $(seq 1 20); do echo "$i. [low, unsure] a.py:$i - problem - fix"; done)
+Tests missing: none
+Unverified: none
+Scope: ok"
+
 for mode in jq python3; do
   if [[ $mode == python3 ]]; then export COORDINATOR_NO_JQ=1; elif ! command -v jq >/dev/null 2>&1; then continue; fi
+  rm -rf "$V"
+  say "$LONG"; fire "$(payload "$tmp/t.jsonl")"
+  [[ "$(grep -c '^[0-9]*\. \[low, unsure\]' "$REC" 2>/dev/null)" == 20 ]] && grep -q '^Scope: ok$' "$REC" \
+    && ok "$mode: a long APPROVE with [severity, confidence] findings is recorded whole" || bad "$mode: long APPROVE" "$(cat "$REC" 2>/dev/null)"
   rm -rf "$V"
   fire "$(payload "$fx/agent.jsonl")"
   [[ -f "$REC" && -z "$out" ]] && ok "$mode: captured shape writes the record from SubagentHandback, silently" || bad "$mode: captured shape" "$(ls -A "$V" 2>/dev/null; echo "$out")"

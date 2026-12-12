@@ -21,4 +21,6 @@ the line that replaces the checks: "Read its `Scope:`, `Unverified:` and `Tests 
 
 - A miss that the report and the step 1 output do not show, such as skips visible only in a CI log.
 - A fresh session, one turn: not a coordinator late in a long one.
-- One run per case and arm, one model at one effort.
+- A difference the cases are too easy to show: both arms passed everything (4/4 and 4/4, a ceiling),
+  with one run per case and arm.
+- One model at one effort.

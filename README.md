@@ -161,7 +161,7 @@ Each command runs the same procedure the skill picks from plain language
 | `/coordinator:adopt` | existing project: challenge what comes next, propose a profile, create or migrate the ledger |
 | `/coordinator:coordinator-register <ledger> [unit...]` | register this session as coordinator (edit guard, SessionStart reminder) |
 | `/coordinator:ticket <unit> <goal>` | one task issue with acceptance criteria; adds it to the unit's backlog |
-| `/coordinator:review-merge <repo>#<PR>` | gate evidence, scope, Reviewer on every head, manual checks, merge per the profile |
+| `/coordinator:review-merge <repo>#<PR>` | CI watch, Reviewer on every head, manual checks, merge per the profile |
 | `/coordinator:milestone-start <name>` | issues contract-first, ordered backlog, agents started or briefed in one owner turn |
 | `/coordinator:milestone-close <name>` | verify, clear verification debt, release notes, release by whoever the profile names |
 | `/coordinator:handover [unit]` | handover note in the ledger, replacement proposal |

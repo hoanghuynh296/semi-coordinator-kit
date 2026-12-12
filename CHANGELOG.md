@@ -1,8 +1,8 @@
 # Changelog
 
 - **Unreleased:** duplicate review checks and the Reviewer's line cap, measured (#190, audit #187).
-  - The Reviewer reports every finding with a confidence and has no line cap; `CHANGES REQUIRED` or
-    `BLOCK` needs a `high` or `medium` one, and `low` findings do not block (trial
+  - The Reviewer reports every finding with a confidence and has no line cap; any `high` or
+    `medium` one means `CHANGES REQUIRED` or `BLOCK`, only `low` ones mean `APPROVE` (trial
     `trials/reviewer-recall`). The merge reminder points at review-merge steps 7 to 9.
   - The coordinator no longer checks gate evidence and diff scope itself before the Reviewer: it
     acts on the Reviewer's `Scope:`, `Unverified:` and `Tests missing:` lines (trial

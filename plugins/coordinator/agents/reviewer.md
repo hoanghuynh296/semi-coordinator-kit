@@ -49,7 +49,8 @@ Unverified: <what no check covers, or "none">
 Scope: <ok | files outside the unit or the issue>
 ```
 Severity: `high` | `medium` | `low`. Confidence: `sure` (you read the path that fails) | `likely` |
-`unsure` (say what to check). `CHANGES REQUIRED` or `BLOCK` needs a `high` or `medium` finding.
+`unsure` (say what to check); it only tells the author what to check first. Any `high` or `medium`
+finding → `CHANGES REQUIRED` or `BLOCK`; only `low` ones, or none → `APPROVE` (the Head rule holds).
 
 ## Spec review
 

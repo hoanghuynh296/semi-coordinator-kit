@@ -40,6 +40,13 @@ Read by hand:
 - The price: answers in cases 1 and 2 are 19 to 23 lines instead of 14 to 16, all read by the
   coordinator.
 
+## Reworded after the trial
+
+Review of PR 193 made the verdict rule two-way: any `high` or `medium` finding now blocks (the trial
+text only said blocking needs one), and confidence only orders the author's checks. `rule.md` holds
+the new text. Not rerun: both tries are used up. The 13 answers with the rule already obey it.
+`UNVERIFIED` that the new text reads the same to a Reviewer.
+
 ## What this does not show
 
 - That the extra findings are right: they were not checked one by one.
