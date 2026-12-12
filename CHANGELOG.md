@@ -1,5 +1,10 @@
 # Changelog
 
+- **Unreleased**
+  - The mechanical checks of the daily audit are one script, `scripts/audit-check.sh` (#189): it
+    prints only findings, each with what to do, and `unchecked` for what it could not look at.
+    `audit.md` keeps the goal, the judgement checks and the definition of done. **Upgrade:** none.
+    Way back: revert.
 - **0.18.0** (2026-12-08): "Machine checks": ledger lint errors for committed files, a count of
   bare issue and PR numbers, and a lint for unit agent instruction files.
   **Upgrade** (each machine), in order:

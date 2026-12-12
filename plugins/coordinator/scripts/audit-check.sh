@@ -150,7 +150,7 @@ for unit in pos[1:]:
     top = git(unit, "rev-parse", "--show-toplevel") if os.path.isdir(unit) else None
     if not top:
         usage("not a git checkout: " + unit)
-    url = git(top, "remote", "get-url", "origin") or ""
+    url = git(top, "config", "--get", "remote.origin.url") or ""
     m = re.search(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?/?$", url)
     slug = "%s/%s" % m.groups() if m else ""
     name = os.path.basename(top)
@@ -405,7 +405,9 @@ def waiting(u):  # (the issues next for a unit, not in progress; blocked ones; i
 
 def check_idle():
     for u in units:
-        if u["busy"] or not u["repos"]:
+        live = [n for p, n in u["busy"] for r in u["repos"]
+                if of_repo(p, r) and (r["issues"] is None or n in r["issues"])]
+        if live or not u["repos"]:
             continue
         free = [n for n, blocked in waiting(u)[0] if not blocked]
         if free:

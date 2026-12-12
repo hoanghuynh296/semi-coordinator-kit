@@ -77,7 +77,7 @@ on the owner are one line in the status report. The old form (What, Where, Verif
 
 A large group says `Why:` and `Measure:` under its heading. When it is released it leaves the
 backlog as one row of "Reviews due" (group, why, measure or `none`, review date). The
-coordinator reviews the row itself once its date has passed (`audit.md` step 3); it is then
+coordinator reviews the row itself once its date has passed (`audit.md`, reviews due); it is then
 deleted, or gets a later date. The owner is asked only to drop or redirect something. A ledger without the table stays valid.
 
 A status dashboard reads this format directly, so it is the same in every ledger: phase = the first

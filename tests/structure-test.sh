@@ -345,7 +345,7 @@ has references/procedures/review-merge.md 'archive procedure' && has references/
 has references/procedures/handover.md 'archive procedure in' && has references/procedures/handover.md 'references/sessions.md' \
   && ! grep -q 'Archive finished sessions' "$skill/references/procedures/handover.md" \
   && ok "handover links the archive procedure, no restated fallback" || bad "handover restates or lacks the archive procedure link"
-has references/procedures/audit.md 'Archive finished sessions' && has references/procedures/audit.md '(old)' \
+has ../../scripts/audit-check.sh 'Archive finished sessions' && has ../../scripts/audit-check.sh '(old)' \
   && ok "audit checks the archive line and (old) sessions" || bad "audit does not check the archive line and (old) sessions"
 has references/pitfalls.md 'Archive finished sessions: <names>' && ok "pitfalls records the archive fallback" \
   || bad "pitfalls lacks the archive fallback entry"
@@ -380,7 +380,7 @@ done
 if grep -rqi -- 'lint, commit and push\|before every ledger commit\|before every commit' "$plugin/skills"; then
   bad "the kit still asks for a separate lint before the ledger commit"
 else ok "no separate lint-before-commit step left"; fi
-has references/procedures/audit.md 'install-guards.sh' && ok "audit installs the missing pre-commit hook" \
+has ../../scripts/audit-check.sh 'install-guards.sh' && ok "audit installs the missing pre-commit hook" \
   || bad "audit does not install the pre-commit hook"
 [[ -x "$plugin/scripts/ledger-commit.sh" ]] && ok "scripts/ledger-commit.sh exists" || bad "scripts/ledger-commit.sh missing"
 # Merge in one call (#49): review-merge uses merge-pr.sh; #149: no merge by hand, no override of
@@ -465,7 +465,7 @@ has references/procedures/milestone-start.md 'Staffing caps' && has references/p
   && ok "milestone-start staffs within the caps" || bad "milestone-start lacks the staffing caps"
 has references/templates/COORDINATION.md 'staffing caps' && has references/templates/COORDINATION.md '<added YYYY-MM-DD>' \
   && ok "COORDINATION template: Pending starts names the caps, dated lines" || bad "COORDINATION template Pending starts lacks the caps / date"
-has references/procedures/audit.md 'Pending starts:\*\*' && has references/procedures/audit.md 'latest owner turn' \
+has ../../scripts/audit-check.sh 'Pending starts' && has ../../scripts/audit-check.sh 'latest owner turn' \
   && ok "audit reports pending starts older than one owner turn" || bad "audit lacks the pending-starts check"
 # Archive alone (#52): archive_session goes alone in its own message (one home sessions.md);
 # SKILL, review-merge step 6 and pitfalls say it once; Antigravity keeps swarm kill.
@@ -703,8 +703,8 @@ t = open(sys.argv[1], encoding="utf-8").read()
 rows = t[t.index("| Unit | Repo / path |"):].split("\n")[:3]
 assert len({r.count("|") for r in rows}) == 1 and "| Tools |" in rows[0]
 PY
-has references/procedures/audit.md 'cat-file -e' && has references/procedures/audit.md 'no lean tools' \
-  && has references/procedures/audit.md 'semi-coordinator-kit#56' && has references/procedures/audit.md '"Upgrade to 0.14.0" step 6' \
+has ../../scripts/audit-check.sh 'cat-file' && has ../../scripts/audit-check.sh 'no lean tools' \
+  && has ../../scripts/audit-check.sh 'Upgrade to 0.14.0..\{0,3\} step 6' \
   && has references/templates/unit-brief.md 'blocked: need tool <group>' \
   && ok "audit flags a unit without the lock; the brief reports a missing tool" || bad "audit lean-tools flag or brief report missing"
 python3 -I - "$root/CHANGELOG.md" <<'PY' && ok "the 0.14.0 upgrade list is complete and in order" || bad "the 0.14.0 upgrade list lacks a step or is out of order"

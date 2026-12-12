@@ -40,7 +40,7 @@ kill "$watch" 2>/dev/null
 lines="$(grep -E '^(ASK|OWNER) ' "$out" 2>/dev/null | paste -sd '|' - | sed 's/|/ | /g')"
 rm -f "$out"
 [[ $rc -eq 0 && -n "$lines" ]] || silent
-msg="Stall check: $lines. ASK: send that worker ONE message (commit and push the work, then report \"PR ready:\" or \"blocked:\"). OWNER: no answer since the ask: add one Owner queue line (audit.md, stall check)."
+msg="Stall check: $lines. ASK: send that worker ONE message (commit and push the work, then report \"PR ready:\" or \"blocked:\"). OWNER: no answer since the ask: add one Owner queue line: Stalled: <worker>, <unit> <branch>, <n> uncommitted / <m> unpushed."
 if (( ag )); then
   printf '{"injectSteps":[{"systemMessage":{"systemMessage":%s}}]}\n' "$(json_string "$msg")"
 else
