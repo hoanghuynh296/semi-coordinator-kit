@@ -23,9 +23,9 @@ difference (+25).
 
 Covered: the agent's part, rule and lists together. Case 1 is a dialog without focus handling, case 2 a
 migration that blocks a large table, case 3 a keyboard check nobody can make here, case 4 a unit
-without a pack (the rule should do nothing). 
-## What this does not show
+without a pack (the rule should do nothing).
 
+## What this does not show
 
 - The `Pack check:` line: a label, which the arm without the rule cannot write (`trials/README.md`,
   "Limits"). The patterns ask for the action instead.

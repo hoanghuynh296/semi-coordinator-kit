@@ -1,6 +1,6 @@
 # Review checklist (core)
 
-Used by the Reviewer subagent and by the coordinator's own review. Report only real findings,
+Used by the Reviewer subagent and by the coordinator's own review. Report every defect found,
 ranked high / medium / low, each with `file:line` and a concrete fix. Add the checklists of the
 packs the project's profile lists (`packs/*.md`).
 
