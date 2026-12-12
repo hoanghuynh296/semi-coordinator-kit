@@ -337,6 +337,8 @@ def profile_branch(label):
 
 def ahead():
     integ, rel = profile_branch("[Ii]ntegration branch"), profile_branch("[Rr]elease branch")
+    if re.search(r"(?i)integration and release branch:|integration branch:\**[ \t`]*none\b", profile):
+        return  # one branch: nothing to be ahead of
     if not integ or not rel:
         return skip("commits ahead: PROFILE.md names no integration and release branch")
     if integ == rel:
@@ -513,7 +515,7 @@ def check_pending():
     for line in section(coordination, "Pending starts"):
         m = re.match(r"\s*[-*]\s+(.*)", line)
         if m and not re.match(r"(?i)none\b", m.group(1)):
-            find("\"%s\": older than the latest owner turn -> tell the owner, start it this turn if "
+            find("%s: older than the latest owner turn -> tell the owner, start it this turn if "
                  "owner-started (caps: sessions.md)" % m.group(1))
 
 def check_worktrees():

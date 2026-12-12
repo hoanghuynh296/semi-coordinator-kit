@@ -175,6 +175,11 @@ echo "--- a clean project"
 o="$(run)"
 [[ "$o" == "audit-check: 0 finding(s), 0 unchecked" ]] && ok "clean: no finding, nothing unchecked" || bad "clean project reports" "$o"
 
+sed -i.bak 's/^- Integration branch: `develop`. Release branch: `main`./- Integration and release branch: `main`./' "$L/coordination/PROFILE.md"
+o="$(run)"
+hasnt "one branch for both: nothing to compare" "$o" "commits ahead"
+mv "$L/coordination/PROFILE.md.bak" "$L/coordination/PROFILE.md"
+
 echo "--- every check reports"
 python3 -I - "$L" <<'PY'
 import sys
