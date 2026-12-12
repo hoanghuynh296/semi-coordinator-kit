@@ -119,6 +119,7 @@ else
   done
 fi
 if [[ ${#found[@]} -eq 1 ]]; then
-  finish "This repo is a unit of a coordinated project (ledger: ${found[0]}). If you are its agent: follow this repo's AGENTS.md; work arrives as issues with acceptance criteria; one issue, one branch from the integration branch, one PR; never merge your own PR; report to the coordinator only when the PR is ready or you are blocked. Report \"PR ready\" as soon as the PR is pushed and the local gate (lint and tests) is green; the FIRST line of that message starts with \"PR ready:\" (the coordinator's hook reacts only to that; use the phrase in no other message), then the head SHA and the CI state (pending, green or red); never wait for CI (a green run wakes nobody; the coordinator watches it), and end with Context: <k tokens>. One issue at a time: after \"PR ready\" wait for the coordinator's \"PR #<n> merged. Next: ...\" before starting anything new."
+  brief="$(cd "$(dirname "$0")/.." && pwd -P)/skills/coordinator/references/templates/unit-brief.md"
+  finish "This repo is a unit of a coordinated project (ledger: ${found[0]}). If you are its agent: follow this repo's AGENTS.md and your unit brief (template: ${brief}; rules 4, 10 and 11: when to report, the format, then wait). Never merge your own PR. The FIRST line of a PR report starts with \"PR ready:\" (the coordinator's hook reacts only to that; use the phrase in no other message)."
 fi
 silent

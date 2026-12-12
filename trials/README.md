@@ -92,7 +92,7 @@ trials.
 
 | Rule | Where it lives | Result |
 |---|---|---|
-| [push-checks-pr-state](push-checks-pr-state/results.md) (worked example, an existing rule) | `unit-brief.md` rule 3 | no difference (16 runs, 2 tries, 1 run per case and arm); reported, kept |
+| [push-checks-pr-state](push-checks-pr-state/results.md) (worked example, an existing rule) | `unit-brief.md` rule 3 | no difference (16 runs, 2 tries, 1 run per case and arm); rule removed (#188) |
 | [risk-spec](risk-spec/results.md) | `ticket.md`, `task-issue.md`, `milestone-start.md` step 2 | not measured: no runs approved; the coordinator decides, `UNVERIFIED` |
 | [live-proof](live-proof/results.md) | `ticket.md`, `task-issue.md`, `review-merge.md` step 5, `review-checklist.md` | not measured (no runs approved); `UNVERIFIED` |
 | [pack-self-check](pack-self-check/results.md) | `unit-brief.md` rule 4 and its Packs line, `packs/ui-product.md`, `packs/saas-multitenant.md` | not measured (no runs approved); `UNVERIFIED` |

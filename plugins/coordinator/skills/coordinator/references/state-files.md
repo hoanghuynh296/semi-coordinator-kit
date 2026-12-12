@@ -144,4 +144,4 @@ Outside the ledger, on each machine, in `~/.claude/coordinator/` (`$COORDINATOR_
 `<UTC time> <guard> <session> <key>` per stop a Stop guard let through at its block cap; it
 survives unregister and rotation; `scripts/give-ups.sh [YYYY-MM-DD]` counts them, `audit.md`
 step 16). Only the hooks and the scripts write there, with the shell: the edit guard denies every
-edit tool there, and on the installed kit, in a registered coordinator session (#153).
+edit tool there, and on the installed kit, in a registered coordinator session.

@@ -1,5 +1,18 @@
 # Changelog
 
+- **Unreleased:** kit prompts trimmed (#188, audit #187).
+  - The "PR ready" hook says to run the Reviewer on this head; the merge reminder is one line.
+  - The "check the PR state before every push" rule is gone: the pre-push guard does it, and a
+    refused push says what to do.
+  - Report/wait rules live in `unit-brief.md`, context thresholds in `sessions.md`; other files
+    point there.
+  - History moved out of rule text: the `roles.md` counts were 87 starts that asked `high` from a
+    `medium` session and ran `medium`, 2 that asked `low` ran `low`, and 3 of 3 raises after the
+    start took effect (transcripts of November 2026); the `profile.md` tools note was #91,
+    `state-files.md` #153, `ui-product.md`'s Stop hook #10.
+  - Group, machine and language specifics removed (draft buttons are [Make draft] / [Skip draft],
+    [Send screenshots] / [Approve], labelled in the owner's language).
+  **Upgrade:** re-run `install-guards.sh` in a unit that lacks the pre-push guard. Way back: revert.
 - **0.18.0** (2026-12-08): "Machine checks": ledger lint errors for committed files, a count of
   bare issue and PR numbers, and a lint for unit agent instruction files.
   **Upgrade** (each machine), in order:

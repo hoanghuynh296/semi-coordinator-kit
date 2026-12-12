@@ -194,7 +194,7 @@ true
 if [[ ${#recorded[@]} -gt 0 ]]; then
   list="$(printf '%s, ' "${recorded[@]}")"; list="${list%, }"
   first="${recorded[0]##*#}"
-  msg="Coordinator: merged ${list}: in THIS turn send the author \"PR #${first} merged. Next: <issue | handover | stand by | done>\" (review-merge.md, step 9).${notes}"
+  msg="Coordinator: merged ${list}. In THIS turn send the author \"PR #${first} merged. Next: <issue | handover | stand by | done>\" (review-merge.md, step 9).${notes}"
 elif [[ -n "$notes" ]]; then
   msg="${generic}${notes}"
 else

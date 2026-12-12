@@ -37,8 +37,8 @@ notice: `procedures/review-merge.md` step 9 (coordinator), `templates/unit-brief
 
 ## Messages
 
-- No ack or status pings. An agent is working on its issue or waiting on the coordinator: after
-  "PR ready" it waits for findings or the merge notice and never starts a next issue itself.
+- No ack or status pings. An agent is working on its issue or waiting on the coordinator
+  (`templates/unit-brief.md` rule 11).
 - One batched message per agent per round, both ways: every message wakes the receiver, which
   re-reads its whole context. At once only `PR ready:`, `Draft ready:`, "blocked" and a
   handover; anything else rides in the next of those.
@@ -97,8 +97,9 @@ and archive friction, subagents cannot be steered by the owner and end with the 
 - Two thresholds (profile "Budgets"; defaults: agents 250k soft, 400k hard; coordinator 250k
   soft, 450k hard on any model, as its context grows with every merge and message).
   `check-context.sh --profile <ledger>` applies the role's pair, `--role coordinator` forces the
-  coordinator's. Context is measured, never self-reported: the rotation guard hook measures the
-  coordinator's on every owner turn, `review-merge.md` step 9 an agent's before its Next.
+  coordinator's. Context is measured, never self-reported from memory: the rotation guard hook
+  measures the coordinator's on every owner turn, `review-merge.md` step 9 an agent's before its
+  Next; a report's `Context:` line (the agent's own reading of the session tool) is the fallback.
 - **Agent** past soft: no new issue; it finishes the current one (PR, gate green), writes its
   handover and is replaced; never stop it mid-task. Past hard: it stops at the next safe point
   (commit, push), writes a full handover, reports "blocked: rotate".

@@ -9,7 +9,7 @@ project's `PROFILE.md` (see `profile.md` for when each one pays).
 |---|---|---|---|
 | Owner | human | approves the plan and the profile; answers real decisions; approves anything that costs money; releases the units the profile marks owner-released; does non-code tasks (accounts, secrets, billing) | receives status pings or ack-only messages |
 | Coordinator | one Claude session | keeps the ledger, roadmap and decisions; writes issues; starts and briefs agents; reviews; on every "PR ready" starts a background CI watch (`scripts/ci-watch.sh`) and merges only on green CI for the reported head; merges into the integration branch, sends the author its merge notice in the same turn (`procedures/review-merge.md` step 9), and archives the `per-issue` agent's session; detaches every session it starts (`sessions.md`); releases the units the profile gives it; deploys its product after the owner approved the release (unless the profile names another deployer); reports to the owner | writes product code (unless the profile says so); does agents' git plumbing; does for an agent what that agent's permissions denied |
-| Unit agent | Claude session, `standing` or `per-issue` | owns one unit; one branch and one PR per issue; keeps its gate green; moves what it learns into the unit's docs; reports "PR ready" once per push that needs review (first line starts with `PR ready:`; local gate green, head SHA, CI state; never waiting for CI), by message to "Coordinator: <project>", then waits for the merge notice; one issue at a time | edits another unit's files; merges its own PR; decides anything that costs money |
+| Unit agent | Claude session, `standing` or `per-issue` | owns one unit; one branch and one PR per issue; keeps its gate green; moves what it learns into the unit's docs; reports to "Coordinator: <project>" and waits as `templates/unit-brief.md` rules 4, 10 and 11 say; one issue at a time | edits another unit's files; merges its own PR; decides anything that costs money |
 
 ## Optional
 
@@ -25,14 +25,8 @@ project's `PROFILE.md` (see `profile.md` for when each one pays).
 - **The coordinator keeps its context for coordination.** Its context holds the plan, every
   open issue and every review. Code, logs and git plumbing fill it fast and force an early
   rotation. Where the profile forbids coordinator edits, the guard hook enforces it.
-- **Agents report on push; the coordinator owns the CI wait.** A session runs only when a
-  message arrives, and a green CI run sends nobody one (Auto-fix wakes an agent on CI failure
-  only). An agent that waits for CI before reporting is never woken when CI passes. So the
-  agent reports "PR ready" once its local gate is green, with the head SHA and the CI state,
-  and the coordinator starts a background watch whose exit wakes it when CI ends.
-- **One issue, one full lifecycle.** An agent runs only when a message arrives. It works on the
-  one issue it was given, reports "PR ready", and waits; the coordinator's message after the
-  merge (`PR #<n> merged. Next: ...`) is what starts its next step. Nothing else wakes it.
+- **Agents report on push; the coordinator owns the CI wait** (why: `templates/unit-brief.md`
+  rule 4). The coordinator starts a background watch whose exit wakes it when CI ends.
 - **Sessions are peers, not a tree** (`sessions.md`), so a
   rotation or an archive touches one session only. The price: no turn-end notes, so every
   report is a message to the coordinator by name.
@@ -69,14 +63,13 @@ it starts the agent. Guidance, not rules:
 - **A same-session Next** keeps the session's model and effort: set them for the new issue
   first (below), or give it a fresh session.
 
-How to apply it on Claude Code (tool descriptions, Claude Code docs, and transcripts of
-November 2026):
+How to apply it on Claude Code:
 
 | What | How | What really applies |
 |---|---|---|
-| Session, at start | `start_session` `model`, `effort` | Capped at the starter's own: of 87 starts that asked `high` from a `medium` session all ran `medium`, with no error; the 2 that asked `low` ran `low`. `model` is "same family or cheaper", anything higher is ignored |
-| Session, after the start | `set_session_effort`, `set_session_model`; a level above yours may need the owner's approval | Took effect from the session's next model call, in the running turn, in 3 of 3 raises `medium` to `high`. So for a level above yours: start, raise it at once, alone in its own message (when the app's hook rewrites the input and auto mode refuses, send exactly that input once more); refused: record the real level |
-| Subagent | Agent tool `model`, `effort`, passed on every call (this line is the instruction the tool asks for before setting `effort`) | Both override the definition; `effort` survives a resume. `model` confirmed in transcripts; an `effort` other than the parent's is `UNVERIFIED` |
+| Session, at start | `start_session` `model`, `effort` | Capped at the starter's own, with no error; `model` is "same family or cheaper", anything higher is ignored |
+| Session, after the start | `set_session_effort`, `set_session_model`; a level above yours may need the owner's approval | Takes effect from the session's next model call, in the running turn. So for a level above yours: start, raise it at once, alone in its own message (when the app's hook rewrites the input and auto mode refuses, send exactly that input once more); refused: record the real level |
+| Subagent | Agent tool `model`, `effort`, passed on every call (this line is the instruction the tool asks for before setting `effort`) | Both override the definition; `effort` survives a resume. An `effort` other than the parent's is `UNVERIFIED` |
 | Agent definition | `agents/*.md` sets neither | Without `model` the agent inherits the coordinator's; without `effort` on another model the session's level is not guaranteed. So pass both |
 
 `get_session` `effort` shows the level that applies. On Antigravity use what `swarm` and

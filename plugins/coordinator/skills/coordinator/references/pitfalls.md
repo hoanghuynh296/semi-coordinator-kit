@@ -126,7 +126,7 @@ which lives in its home file.
 32. **Both sides waited for CI.** An agent pushed, saw CI queued on the single self-hosted
     runner and ended its turn: "I'll report once CI is green". Sessions run only when a message
     arrives; Auto-fix wakes an agent on CI failure only, so the green run woke nobody, and the
-    coordinator never heard "PR ready" (SME Hub PR #69, 2026-11-17; the mirror of 31). → Agents
+    coordinator never heard "PR ready" (2026-11-17; the mirror of 31). → Agents
     report "PR ready" on push, once the local gate is green, with the head SHA and the CI state;
     they never wait for CI. The coordinator owns the CI wait: on every "PR ready" it starts
     `scripts/ci-watch.sh <owner/repo> <N> <sha>` in the background in the same turn (the

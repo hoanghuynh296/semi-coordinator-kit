@@ -83,12 +83,10 @@ PR already merged, ledgers drifting out of shape.
 
 ## 8. Lean messaging; knowledge goes where it is used
 
-- No ack-only or status-ping messages, in either direction. An agent is either working on the
-  issue it was given or waiting on the coordinator; the merge notice `PR #<n> merged. Next:
-  ...` is not a ping but the message that starts its next step.
+- No ack-only or status-ping messages, in either direction. The merge notice is not a ping: it
+  starts the agent's next step.
 - One batched message per agent per round. Short reports (the profile sets the length).
-- Sessions are replaced past the profile's context thresholds, not kept alive: after their
-  current issue at the soft one, at the next safe point at the hard one.
+- Sessions are replaced past the profile's context thresholds, not kept alive (`sessions.md`).
 - What an agent learns about a unit goes into that unit's own docs, in the same PR. A handover
   note carries only what is in flight, never knowledge about the code.
 - Text written to files is short and complete, with nothing redundant: say a thing once, in its

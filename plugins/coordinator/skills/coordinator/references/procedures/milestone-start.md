@@ -33,9 +33,9 @@ Start the named milestone or stretch of work.
    a card):
    - Draft question first: for each issue still `Draft: ask owner` (UI unit, a draft is
      possible), end this turn asking the owner once for all of them, with `wrap_up` actions
-     [Làm nháp] / [Bỏ qua nháp] in the profile's owner language (`packs/ui-product.md`, "Ask
+     [Make draft] / [Skip draft] in the profile's owner language (`packs/ui-product.md`, "Ask
      first"). The answer turn is the start turn: set `Draft: required` / `not needed`
-     on each issue, then start the agents. [Bỏ qua nháp]: no draft phase in the brief.
+     on each issue, then start the agents. [Skip draft]: no draft phase in the brief.
    - Split first: per issue, subagent or session by the delegation split
      (`references/sessions.md`, "Subagent or session"; the profile's `Delegation:` line wins).
      Self-contained one-round work outside the risk areas, under about 150k: a background
