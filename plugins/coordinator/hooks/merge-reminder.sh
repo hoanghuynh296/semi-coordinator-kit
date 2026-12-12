@@ -44,7 +44,7 @@ cmd="$(json_get "$input" tool_input.command)"
 # fail, so every outcome goes through `gh pr view` below (and an interrupted command too).
 cwd="$(json_get "$input" cwd)"
 
-generic="Coordinator: a PR may have been merged. If so, send its author \"PR #<N> merged. Next: <issue | handover | stand by | done>\" in this turn (review-merge.md, step 9)."
+generic="Coordinator: a PR may have been merged. If so, send its author \"PR #<N> merged. Next: <issue | handover | stand by | done>\" in this turn (review-merge.md, steps 7 to 9)."
 emit() {
   if (( ag )); then
     printf '{}\n'
