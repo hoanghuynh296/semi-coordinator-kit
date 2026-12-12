@@ -1,30 +1,34 @@
 # Changelog
 
-- **Unreleased:** duplicate review checks and the Reviewer's line cap, measured (#190, audit #187).
-  - The Reviewer reports every finding with a confidence and has no line cap; any `high` or
-    `medium` one means `CHANGES REQUIRED` or `BLOCK`, only `low` ones mean `APPROVE` (trial
-    `trials/reviewer-recall`). The merge reminder points at review-merge steps 7 to 9.
-  - The coordinator no longer checks gate evidence and diff scope itself before the Reviewer: it
-    acts on the Reviewer's `Scope:`, `Unverified:` and `Tests missing:` lines (trial
-    `trials/coordinator-recheck`). The author's pack check stays (trial `trials/pack-self-check`).
-    **Upgrade:** none. Way back: revert.
-- **Unreleased:** kit prompts trimmed (#188) and the daily audit as one script (#189), audit #187.
+- **0.19.0** (2026-12-13): "Leaner prompts": trimmed kit prompts, the daily audit as one script,
+  and fewer duplicate review checks (audit #187).
+  **Upgrade** (each machine), in order:
+  1. Install: `claude plugin marketplace update semi`.
+  2. Re-run `install-guards.sh` in each unit repo that lacks the pre-push guard.
+  - Kit prompts trimmed (#188): **Upgrade:** the list above (step 2). Way back: revert.
+    - The "PR ready" hook says to run the Reviewer on this head; the merge reminder is one line.
+    - The "check the PR state before every push" rule is gone: the pre-push guard does it, and a
+      refused push says what to do.
+    - Report/wait rules live in `unit-brief.md`, context thresholds in `sessions.md`; other files
+      point there.
+    - History moved out of rule text: the `roles.md` counts were 87 starts that asked `high` from a
+      `medium` session and ran `medium`, 2 that asked `low` ran `low`, and 3 of 3 raises after the
+      start took effect (transcripts of November 2026); the `profile.md` tools note was #91,
+      `state-files.md` #153, `ui-product.md`'s Stop hook #10.
+    - Group, machine and language specifics removed (draft buttons are [Make draft] / [Skip draft],
+      [Send screenshots] / [Approve], labelled in the owner's language).
   - The mechanical checks of the daily audit are one script, `scripts/audit-check.sh` (#189): it
     prints only findings, each with what to do, and `unchecked` for what it could not look at.
     `audit.md` keeps the goal, the judgement checks and the definition of done. **Upgrade:** none.
     Way back: revert.
-  - The "PR ready" hook says to run the Reviewer on this head; the merge reminder is one line.
-  - The "check the PR state before every push" rule is gone: the pre-push guard does it, and a
-    refused push says what to do.
-  - Report/wait rules live in `unit-brief.md`, context thresholds in `sessions.md`; other files
-    point there.
-  - History moved out of rule text: the `roles.md` counts were 87 starts that asked `high` from a
-    `medium` session and ran `medium`, 2 that asked `low` ran `low`, and 3 of 3 raises after the
-    start took effect (transcripts of November 2026); the `profile.md` tools note was #91,
-    `state-files.md` #153, `ui-product.md`'s Stop hook #10.
-  - Group, machine and language specifics removed (draft buttons are [Make draft] / [Skip draft],
-    [Send screenshots] / [Approve], labelled in the owner's language).
-  **Upgrade:** re-run `install-guards.sh` in a unit that lacks the pre-push guard. Way back: revert.
+  - Duplicate review checks and the Reviewer's line cap, measured (#190):
+    - The Reviewer reports every finding with a confidence and has no line cap; any `high` or
+      `medium` one means `CHANGES REQUIRED` or `BLOCK`, only `low` ones mean `APPROVE` (trial
+      `trials/reviewer-recall`). The merge reminder points at review-merge steps 7 to 9.
+    - The coordinator no longer checks gate evidence and diff scope itself before the Reviewer: it
+      acts on the Reviewer's `Scope:`, `Unverified:` and `Tests missing:` lines (trial
+      `trials/coordinator-recheck`). The author's pack check stays (trial `trials/pack-self-check`).
+      **Upgrade:** none. Way back: revert.
 - **0.18.0** (2026-12-08): "Machine checks": ledger lint errors for committed files, a count of
   bare issue and PR numbers, and a lint for unit agent instruction files.
   **Upgrade** (each machine), in order:
