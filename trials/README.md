@@ -95,7 +95,9 @@ trials.
 | [push-checks-pr-state](push-checks-pr-state/results.md) (worked example, an existing rule) | `unit-brief.md` rule 3 | no difference (16 runs, 2 tries, 1 run per case and arm); rule removed (#188) |
 | [risk-spec](risk-spec/results.md) | `ticket.md`, `task-issue.md`, `milestone-start.md` step 2 | not measured: no runs approved; the coordinator decides, `UNVERIFIED` |
 | [live-proof](live-proof/results.md) | `ticket.md`, `task-issue.md`, `review-merge.md` step 5, `review-checklist.md` | not measured (no runs approved); `UNVERIFIED` |
-| [pack-self-check](pack-self-check/results.md) | `unit-brief.md` rule 4 and its Packs line, `packs/ui-product.md`, `packs/saas-multitenant.md` | not measured (no runs approved); `UNVERIFIED` |
+| [pack-self-check](pack-self-check/results.md) | `unit-brief.md` rule 4 and its Packs line, `packs/ui-product.md`, `packs/saas-multitenant.md` | difference (24 runs, the difference in one case of four); rule stays |
 | [silent-errors-weak-tests](silent-errors-weak-tests/results.md) | `reviewer.md`, `review-checklist.md` | not measured (no runs approved); `UNVERIFIED` |
+| [reviewer-recall](reviewer-recall/results.md) | `reviewer.md`, `review-checklist.md` | difference in the changed try (8 + 18 runs); added (#190) |
+| [coordinator-recheck](coordinator-recheck/results.md) | `review-merge.md` steps 2 and 3 | no difference (8 runs); rule removed (#190) |
 | [challenge-before-plan](challenge-before-plan/results.md) | `kickoff.md` step 1, `adopt.md` step 2 | not measured (no runs approved); `UNVERIFIED` |
 | [challenge-large-group](challenge-large-group/results.md) | `ticket.md`, "A new large group" | not measured (no runs approved); `UNVERIFIED` |

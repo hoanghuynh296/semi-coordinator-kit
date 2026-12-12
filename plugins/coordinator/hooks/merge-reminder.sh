@@ -44,7 +44,7 @@ cmd="$(json_get "$input" tool_input.command)"
 # fail, so every outcome goes through `gh pr view` below (and an interrupted command too).
 cwd="$(json_get "$input" cwd)"
 
-generic="Coordinator: a PR may have been merged. If so, send its author \"PR #<N> merged. Next: <issue | handover | stand by | done>\" in this turn (review-merge.md, step 9)."
+generic="Coordinator: a PR may have been merged. If so, send its author \"PR #<N> merged. Next: <issue | handover | stand by | done>\" in this turn (review-merge.md, steps 7 to 9)."
 emit() {
   if (( ag )); then
     printf '{}\n'
@@ -194,7 +194,7 @@ true
 if [[ ${#recorded[@]} -gt 0 ]]; then
   list="$(printf '%s, ' "${recorded[@]}")"; list="${list%, }"
   first="${recorded[0]##*#}"
-  msg="Coordinator: merged ${list}. In THIS turn send the author \"PR #${first} merged. Next: <issue | handover | stand by | done>\" (review-merge.md, step 9).${notes}"
+  msg="Coordinator: merged ${list}. In THIS turn send the author \"PR #${first} merged. Next: <issue | handover | stand by | done>\" (review-merge.md, steps 7 to 9).${notes}"
 elif [[ -n "$notes" ]]; then
   msg="${generic}${notes}"
 else

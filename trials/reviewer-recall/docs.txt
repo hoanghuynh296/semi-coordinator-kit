@@ -1,0 +1,2 @@
+plugins/coordinator/agents/reviewer.md
+plugins/coordinator/skills/coordinator/references/review-checklist.md

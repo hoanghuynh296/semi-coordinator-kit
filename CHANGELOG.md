@@ -1,5 +1,13 @@
 # Changelog
 
+- **Unreleased:** duplicate review checks and the Reviewer's line cap, measured (#190, audit #187).
+  - The Reviewer reports every finding with a confidence and has no line cap; any `high` or
+    `medium` one means `CHANGES REQUIRED` or `BLOCK`, only `low` ones mean `APPROVE` (trial
+    `trials/reviewer-recall`). The merge reminder points at review-merge steps 7 to 9.
+  - The coordinator no longer checks gate evidence and diff scope itself before the Reviewer: it
+    acts on the Reviewer's `Scope:`, `Unverified:` and `Tests missing:` lines (trial
+    `trials/coordinator-recheck`). The author's pack check stays (trial `trials/pack-self-check`).
+    **Upgrade:** none. Way back: revert.
 - **Unreleased:** kit prompts trimmed (#188) and the daily audit as one script (#189), audit #187.
   - The mechanical checks of the daily audit are one script, `scripts/audit-check.sh` (#189): it
     prints only findings, each with what to do, and `unchecked` for what it could not look at.
