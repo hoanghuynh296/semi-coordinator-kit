@@ -77,7 +77,7 @@ on the owner are one line in the status report. The old form (What, Where, Verif
 
 A large group says `Why:` and `Measure:` under its heading. When it is released it leaves the
 backlog as one row of "Reviews due" (group, why, measure or `none`, review date). The
-coordinator reviews the row itself once its date has passed (`audit.md` step 3); it is then
+coordinator reviews the row itself once its date has passed (`audit.md`, reviews due); it is then
 deleted, or gets a later date. The owner is asked only to drop or redirect something. A ledger without the table stays valid.
 
 A status dashboard reads this format directly, so it is the same in every ledger: phase = the first
@@ -142,6 +142,6 @@ Outside the ledger, on each machine, in `~/.claude/coordinator/` (`$COORDINATOR_
 `sessions/` (registrations, `register.sh`), `state/<session>/` (per-session hook state),
 `verdicts/` (Reviewer records, `reviewer-verdict.sh`) and `give-ups.log` (one line
 `<UTC time> <guard> <session> <key>` per stop a Stop guard let through at its block cap; it
-survives unregister and rotation; `scripts/give-ups.sh [YYYY-MM-DD]` counts them, `audit.md`
-step 16). Only the hooks and the scripts write there, with the shell: the edit guard denies every
+survives unregister and rotation; `scripts/give-ups.sh [YYYY-MM-DD]` counts them for the
+audit). Only the hooks and the scripts write there, with the shell: the edit guard denies every
 edit tool there, and on the installed kit, in a registered coordinator session.

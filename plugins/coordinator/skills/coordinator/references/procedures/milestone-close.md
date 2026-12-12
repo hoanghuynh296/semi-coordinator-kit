@@ -57,7 +57,7 @@ is for each unit, who performs it, and which checks come first.
    "Releasing the kit": `claude plugin marketplace update semi`, `ag-install.sh`,
    `ag-install.sh --check` says `ok`), then send
    every project coordinator ONE message: `Kit vX.Y.Z released. Upgrade: <the release's
-   Upgrade items (one ordered list when the kit's `CHANGELOG.md` has it, as for 0.14.0), or none>. Rotate at the next safe point; then audit step 14.` (one message
+   Upgrade items (one ordered list when the kit's `CHANGELOG.md` has it, as for 0.14.0), or none>. Rotate at the next safe point; then the audit's kit upgrade.` (one message
    each, all in one batch; the list of coordinators is the group's registry, or the sessions
    titled `Coordinator: `). Skip a coordinator only when its project is archived.
 9. Measure contexts; replace `SOFT` and `HARD` sessions before the next stretch. If the unit

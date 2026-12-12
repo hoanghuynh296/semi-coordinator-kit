@@ -1,6 +1,10 @@
 # Changelog
 
-- **Unreleased:** kit prompts trimmed (#188, audit #187).
+- **Unreleased:** kit prompts trimmed (#188) and the daily audit as one script (#189), audit #187.
+  - The mechanical checks of the daily audit are one script, `scripts/audit-check.sh` (#189): it
+    prints only findings, each with what to do, and `unchecked` for what it could not look at.
+    `audit.md` keeps the goal, the judgement checks and the definition of done. **Upgrade:** none.
+    Way back: revert.
   - The "PR ready" hook says to run the Reviewer on this head; the merge reminder is one line.
   - The "check the PR state before every push" rule is gone: the pre-push guard does it, and a
     refused push says what to do.

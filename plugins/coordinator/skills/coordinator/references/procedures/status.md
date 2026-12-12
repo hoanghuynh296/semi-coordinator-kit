@@ -5,7 +5,7 @@
 Give the owner a status in at most 10 lines.
 
 1. Read `COORDINATION.md`, the units table of `coordination/PROFILE.md`, "Reviews due" and
-   "Verification debt" in `coordination/ROADMAP.md`. A review past its date: do it yourself (`audit.md` step 3).
+   "Verification debt" in `coordination/ROADMAP.md`. A review past its date: do it yourself (`audit.md`, reviews due).
 2. GitHub, compact queries only, per unit repo:
    `gh pr list --repo <repo> --json number,title,baseRefName,statusCheckRollup --jq '.[] | [.number,.baseRefName,.title,([.statusCheckRollup[]?.conclusion]|unique|join(","))] | @tsv'`
    and `gh issue list --repo <repo> --label task --state open --json number,title --jq '.[] | [.number,.title] | @tsv'`.
