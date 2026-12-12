@@ -508,7 +508,7 @@ def check_sessions():
         if "(old)" in title:
             if s.get("isRunning") or s.get("state") == "working":
                 find("'%s' is working: renamed by mistake, rename it back or stop it" % title)
-        elif state == "MERGED" and not title.startswith("Coordinator:"):
+        elif state == "MERGED" and not title.startswith("Coordinator:") and not s.get("prLinkedByClaude"):
             find("'%s': its PR merged; a per-issue agent is archived now (archive_session, sessions.md)" % title)
 
 def check_pending():

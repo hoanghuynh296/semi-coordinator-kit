@@ -224,7 +224,7 @@ for d in done stall; do
   for p in HEAD index logs/HEAD; do f="$U/.git/worktrees/$d/$p"; [[ -e "$f" ]] && touch -t 202601010000 "$f"; done
   find "$U/.claude/worktrees/$d" -path '*/.git' -prune -o -print0 | xargs -0 touch -t 202601010000
 done
-printf '[{"title":"app agent","cwd":"%s","prState":"MERGED","branch":"claude/10-x"},{"title":"app (old)","cwd":"%s","isRunning":true},{"title":"other project","cwd":"%s/elsewhere","prState":"MERGED"}]' "$U" "$U" "$w" >"$w/sessions.json"
+printf '[{"title":"app agent","cwd":"%s","prState":"MERGED","branch":"claude/10-x"},{"title":"app (old)","cwd":"%s","isRunning":true},{"title":"linked only","cwd":"%s","prState":"MERGED","prLinkedByClaude":true},{"title":"other project","cwd":"%s/elsewhere","prState":"MERGED"}]' "$U" "$U" "$U" "$w" >"$w/sessions.json"
 printf '%sT10:00:00Z next-guard s1 k1\n' "$today" >"$w/home/give-ups.log"
 o="$(run)"
 for id in $ids; do
@@ -242,6 +242,7 @@ has "debt on an agent without an issue" "$o" "debt waits on an agent with no iss
 has "a merged PR session" "$o" "'app agent': its PR merged"
 has "a working (old) session" "$o" "'app (old)' is working"
 hasnt "another project's session is left out" "$o" "other project"
+hasnt "a PR only Claude tied to a session is no reason to archive" "$o" "linked only"
 has "the upgrade steps" "$o" "Kit: 0.1.0, this kit is $version"
 has "a newer release" "$o" "installed $version, newest release 99.0.0"
 has "stall ask with its action" "$o" "-> send that worker ONE message"
@@ -251,7 +252,7 @@ has "finished worktree counted" "$o" "not removed"
 
 echo "--- --apply and a cut-off session list"
 o="$(run --apply --limit 3)"
-has "a list as long as its limit is unchecked" "$o" "unchecked sessions: the list has 3 rows"
+has "a list as long as its limit is unchecked" "$o" "unchecked sessions: the list has 4 rows"
 [[ -d "$U/.claude/worktrees/done" ]] && ok "a cut-off list removes nothing" || bad "removed on a cut-off list" "$o"
 o="$(run --apply)"
 [[ ! -d "$U/.claude/worktrees/done" && -d "$U/.claude/worktrees/stall" ]] \
