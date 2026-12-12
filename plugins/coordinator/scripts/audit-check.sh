@@ -179,7 +179,7 @@ def of_repo(prefix, repo):  # a bare number, or an alias no unit answers to, may
 
 # ---- the ledger's unit rows --------------------------------------------------------------
 paths = {}  # unit name -> the values of its PROFILE "Repo / path" cell
-tools, release = {}, {}
+tools, release, modes = {}, {}, {}
 for head, cells in tables(profile):
     if head[0] != "unit":
         continue
@@ -190,6 +190,8 @@ for head, cells in tables(profile):
     for k, v in row.items():
         if re.match(r"release(?!d)", k):  # "Release", not "Released by"
             release[cells[0].lower()] = v
+    if "session" in row:
+        modes[cells[0].lower()] = row["session"].lower()
     if "tools" in row:
         tools[cells[0].lower()] = row["tools"]
 
@@ -300,8 +302,11 @@ def check_lint():
     if rc not in (0, 1) or "ledger-lint: " not in out:
         return skip(err)
     for line in out.splitlines():
-        if units and "unit ahead of its release since" in line:
-            continue  # the ceiling check reads the unit's own ceiling
+        m = re.match(r"warning: COORDINATION\.md:(\d+): unit ahead of its release since", line)
+        if m:
+            row = coordination.splitlines()[int(m.group(1)) - 1].strip().strip("|")
+            if row.split("|")[0].strip("`* ") in {u["name"] for u in units if u["since"]}:
+                continue  # the ceiling check reads this row, with the unit's own ceiling
         if line.startswith(("error:", "warning:")):
             find(line)
 
@@ -413,12 +418,21 @@ def check_groups():
         if g["items"] and all(it["done"] or closed(it) for it in g["items"]):
             find("'%s' has every issue closed and is not released: releasing it is the next item" % g["title"])
 
-def ceiling(unit):  # (PRs, days): "ceiling 2 weeks or 15 PRs" in the unit's Release cell
+def lint_days():  # CEILING_DAYS as ledger-lint.sh reads it: .ledger-lint, then the environment
+    set_ = re.findall(r"(?m)^\s*CEILING_DAYS\s*=\s*(\d+)\s*$", read(ledger, ".ledger-lint"))
+    env = os.environ.get("CEILING_DAYS", "")
+    return int(env) if env.isdigit() else int(set_[-1]) if set_ else MAX_DAYS
+
+# (PRs, days): "ceiling 2 weeks or 15 PRs" in the unit's Release cell; days that only repeat the
+# kit default give way to the project's CEILING_DAYS
+def ceiling(unit):
     cell = release.get(unit, "")
     cell = cell[max(cell.lower().find("ceiling"), 0):]
     prs = re.search(r"(\d+)\s*PRs?\b", cell)
     span = re.search(r"(\d+)\s*(week|day)s?\b", cell)
     days = int(span.group(1)) * (7 if span.group(2) == "week" else 1) if span else MAX_DAYS
+    if days == MAX_DAYS:
+        days = lint_days()
     return int(prs.group(1)) if prs else MAX_PRS, days
 
 def check_ceiling():
@@ -426,7 +440,8 @@ def check_ceiling():
         n = max([u["ahead"] or 0] + [r.get("prs_ahead", 0) for r in u["repos"]])
         max_prs, max_days = ceiling(u["name"].lower())
         try:
-            age = (datetime.date.today() - datetime.date.fromisoformat(u["since"])).days if n else 0
+            none_ahead = u["ahead"] == 0 and not n  # said to be 0, and GitHub counts none either
+            age = 0 if none_ahead else (datetime.date.today() - datetime.date.fromisoformat(u["since"])).days
         except ValueError:
             age = 0
         over = ["%d PRs ahead (ceiling %d)" % (n, max_prs)] if n > max_prs else []
@@ -533,6 +548,26 @@ def load_sessions():
     sessions["rows"], sessions["full"] = rows, len(rows) >= limit
     return ""
 
+def session_modes(title, cwd):  # "standing" / "per-issue" of the units a session may be
+    names = set(modes) | {u["name"].lower() for u in units}
+    m = re.match(r"Agent:\s*(.+?)(\s+#\d+.*)?$", title)
+    if m and m.group(1).lower() in names:
+        hit = [m.group(1).lower()]
+    else:  # by cwd: the unit whose repo, or lane in it, holds it most closely
+        p, depth = os.path.realpath(cwd), {}
+        for k in names:
+            lanes = [os.path.join(r["top"], v.rstrip("*").rstrip("/"))
+                     for r in mapped(k) for v in paths.get(k, []) if "**" in v]
+            for d in lanes + [r["top"] for r in mapped(k)]:
+                if p == d or p.startswith(d + os.sep):
+                    depth[k] = max(depth.get(k, 0), len(d))
+        hit = [k for k in depth if depth[k] == max(depth.values())]
+    out = {"standing" if "standing" in modes.get(k, "") and not re.search(r"per[- ]issue", modes[k])
+           else "per-issue" for k in hit}
+    if not out and m and not m.group(2):
+        out = {"standing"}  # "Agent: <name>" without an issue is the standing name
+    return out
+
 def check_sessions():
     queue = [l for l in section(coordination, "Owner queue") if re.search(r"(?i)\barchive\b.*\bsessions?\b", l)]
     if len(queue) > 1:
@@ -552,9 +587,13 @@ def check_sessions():
             if s.get("isRunning") or s.get("state") == "working":
                 find("'%s' is working: renamed by mistake, rename it back or stop it" % title)
         elif state == "MERGED" and not title.startswith("Coordinator:"):
+            kinds = session_modes(title, s.get("cwd"))
+            if kinds == {"standing"}:
+                continue  # archived only when it is replaced
             note = " (PR linked by Claude: check it is the session's own)" if s.get("prLinkedByClaude") else ""
-            find("'%s': its PR merged%s; a per-issue agent is archived now (archive_session, sessions.md)"
-                 % (title, note))
+            todo = "a per-issue agent is archived now" if kinds == {"per-issue"} \
+                else "if it is a per-issue agent, archive it (a standing one only when replaced)"
+            find("'%s': its PR merged%s; %s (archive_session, sessions.md)" % (title, note, todo))
 
 def check_pending():
     for line in section(coordination, "Pending starts"):

@@ -124,9 +124,9 @@ EOF
 
 ## 2. Units
 
-| Unit | Repo / path | Owns | Tools | Released by | Release |
-|---|---|---|---|---|---|
-| app | acme/app | all | none | coordinator, 1 day | by group |
+| Unit | Repo / path | Owns | Tools | Session | Released by | Release |
+|---|---|---|---|---|---|---|
+| app | acme/app | all | none | per-issue | coordinator, 1 day | by group |
 
 ## 4. Flow
 
@@ -192,6 +192,18 @@ sed -i.bak 's/ceiling 1 week or 8 PRs/ceiling 4 weeks or 20 PRs/' "$L/coordinati
 sed -i.bak "s/since $ago/since $(date -v-20d +%Y-%m-%d 2>/dev/null || date -d '20 days ago' +%Y-%m-%d)/" "$L/COORDINATION.md"
 o="$(run)"; hasnt "a longer ceiling: no 14-day warning either" "$o" "safety ceiling"
 cp "$w/c.bak" "$L/COORDINATION.md"; cp "$w/p.bak" "$L/coordination/PROFILE.md"
+cp "$w/c.bak" "$L/COORDINATION.md"; cp "$w/p.bak" "$L/coordination/PROFILE.md"
+ago20="$(date -v-20d +%Y-%m-%d 2>/dev/null || date -d '20 days ago' +%Y-%m-%d)"
+sed -i.bak "s/| 1 PR, since $today |/| some PRs, since $ago20 |/" "$L/COORDINATION.md"
+touch "$FX/down"; o="$(run)"; rm "$FX/down"
+has "an unreadable ahead cell and no GitHub count: the days still count" "$o" "ceiling: app: ahead for 20 days (ceiling 14)"
+echo CEILING_DAYS=28 >"$L/.ledger-lint"
+o="$(run)"; hasnt ".ledger-lint CEILING_DAYS is honoured" "$o" "ceiling"
+sed -i.bak 's/| by group |/| ceiling 2 weeks or 15 PRs |/' "$L/coordination/PROFILE.md"
+o="$(run)"; hasnt "and the template's default ceiling does not mask it" "$o" "ceiling: "
+sed -i.bak 's/ceiling 2 weeks or 15 PRs/ceiling 1 week/' "$L/coordination/PROFILE.md"
+o="$(run)"; has "a unit's own ceiling still wins" "$o" "ahead for 20 days (ceiling 7)"
+rm -f "$L/.ledger-lint"; cp "$w/c.bak" "$L/COORDINATION.md"; cp "$w/p.bak" "$L/coordination/PROFILE.md"
 echo '{"ahead_by":2,"commits":[{"commit":{"message":"fix a"}},{"commit":{"message":"fix b"}}]}' >"$FX/compare.json"
 o="$(run)"
 has "rebased commits without a PR number: by hand" "$o" "unchecked drift: acme/app: 2 commits ahead carry no PR number"
@@ -205,6 +217,17 @@ echo '{"ahead_by":1,"commits":[{"commit":{"message":"Merge pull request #18 from
 o="$(run)"; hasnt "only the back-merge ahead, ledger 0: nothing" "$o" "drift: "
 cp "$w/c.bak" "$L/COORDINATION.md"; rm -f "$L/COORDINATION.md.bak" "$L/coordination/PROFILE.md.bak"
 clean_gh
+
+echo "--- a standing agent is not archived for a merged PR"
+merged() { printf '[{"title":"%s","cwd":"%s","prState":"MERGED"}]' "$1" "$2" >"$w/sessions.json"; run; }
+o="$(merged "app work" "$U")"; has "a per-issue unit, by cwd" "$o" "'app work': its PR merged; a per-issue agent is archived now"
+o="$(merged "Agent: app #11" "$L")"; has "a per-issue unit, by name from the ledger folder" "$o" "a per-issue agent is archived now"
+o="$(merged "some work" "$L")"; has "no unit known: said conditionally" "$o" "if it is a per-issue agent"
+o="$(merged "Agent: other" "$L")"; hasnt "a standing name without an issue" "$o" "its PR merged"
+sed -i.bak 's/| per-issue |/| standing |/' "$L/coordination/PROFILE.md"
+o="$(merged "app work" "$U")"; hasnt "a standing unit, by cwd" "$o" "its PR merged"
+o="$(merged "Agent: app" "$L")"; hasnt "a standing unit, by name" "$o" "its PR merged"
+cp "$w/p.bak" "$L/coordination/PROFILE.md"; rm -f "$L/coordination/PROFILE.md.bak"; echo '[]' >"$w/sessions.json"
 
 echo "--- every check reports"
 python3 -I - "$L" <<'PY'
