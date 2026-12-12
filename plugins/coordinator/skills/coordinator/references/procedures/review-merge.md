@@ -30,6 +30,8 @@ the "Review" section of `coordination/PROFILE.md` first. Fallbacks: the appendix
    SubagentStop hook writes it, never you, and `merge-pr.sh` merges nothing without it. An exempt
    back-merge (`backmerge/*`) or release (`release/*`) PR needs no Reviewer run of its own;
    `merge-pr.sh` checks that by content.
+   - Read its `Scope:`, `Unverified:` and `Tests missing:` lines: outside the unit or the issue →
+     send it back; a check the gate needs and nobody ran → not merged.
    - Blocking findings (`high`, `medium`) → one batched message (with a red CI's failures); the agent fixes on the
      same branch, reports "PR ready" again and waits again: from step 1, with a new CI watch for
      the new head. Fix commits get the Reviewer on the fix range `<old head>..<new head>` with
