@@ -6,6 +6,7 @@ Output contracts (ledger, `ledger-lint.sh`, issues, PRs, `PR ready:`, `Draft rea
 - No builder exemption in the edit guard (a builder needs `--no-guard`), no merge let-through in the rotation guard, no Reviewer record (the owner merges in the UI).
 - No bare-number reminder (`bare-refs.sh`): the Stop payload has no final text.
 - `UNVERIFIED` whether PreInvocation hooks run (CI-watch reminder, rotation line): run `ci-watch.sh` on every `PR ready:`; measure per `coordinator-register.md` step 9.
+- `UNVERIFIED` the agent context line (`agent-context.sh`, soft / midpoint / hard, through `ag-chain.sh prompt`): whether it runs and whether the transcript carries the usage it measures; an agent measures with `check-context.sh` itself (`unit-brief.md` rule 12).
 
 Primitives:
 
