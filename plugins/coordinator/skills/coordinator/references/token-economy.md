@@ -59,3 +59,12 @@ first measured project (one release, 13 builders, 13 reviews, one coordinator):
 11. **Measure and improve.** Run the token audit (`references/procedures/token-audit.md`) at
     every release or milestone close, and whenever a session feels slow or costly. A pattern
     that holds beyond the project becomes a rule here; the rest goes into the profile.
+12. **Turn-end notes cost the coordinator's whole context.** On runtimes where a started session
+    sends a note at the end of each turn, every note wakes the coordinator, and that call re-reads
+    its full context even when the answer is one line. A session that waits on background
+    subagents ends a turn at every wait, so one plan run can send dozens of notes. Keep them few:
+    only the coordinator starts sessions (a session started by a session sends its notes through
+    its parent, paid twice); an execution session runs its subagents in the foreground when it has
+    nothing else to do, so it waits inside one turn, and ends a turn only when it is done, blocked
+    or needs the owner; a coordinator past its soft threshold hands over before it starts
+    long-running sessions. One audit measured 41 relay turns, 29% of the coordinator's context reads.

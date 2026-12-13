@@ -1,5 +1,11 @@
 # Changelog
 
+- **Unreleased**:
+  - `token-economy.md` rule 12, turn-end notes: sessions start one level deep, execution sessions
+    wait inside their turn, the coordinator hands over before starting long-running sessions
+    (token audit: 41 relay turns took 29% of a coordinator's context reads). **Upgrade:** none.
+    Way back: revert.
+
 - **0.19.0** (2026-12-13): "Leaner prompts": trimmed kit prompts, the daily audit as one script,
   and fewer duplicate review checks (audit #187).
   **Upgrade** (each machine), in order:
