@@ -152,6 +152,17 @@ ag "rotation-guard prompt: -> {}"      rotation-guard.sh '{}' "$(pre ag-coord 's
 ag "rotation-guard stop: -> stop"      rotation-guard.sh '{"decision":"stop"}' "$(stopp ag-coord)" stop
 ag "rotation-guard unregistered: -> {}" rotation-guard.sh '{}' "$(pre ag-other 'status?')" prompt
 
+echo "--- PreInvocation: agent-context.sh (silent outside an agent session; full cases in agent-context-test.sh)"
+ag "agent-context: coordinator -> {}"     agent-context.sh '{}' "$(pre ag-coord 'status?')"
+ag "agent-context: plain session -> {}"   agent-context.sh '{}' "$(printf '{"conversationId":"ag-other","workspacePaths":["%s"],"hookEventName":"PreInvocation","lastUserInput":"hi"}' "$PL")"
+git -C "$U" config coordinator.reportTo "Coordinator: Demo"
+mkdir -p "$w/brain/ag-agent/.system_generated/logs"
+{ printf '{"type":"USER_INPUT","content":"Your coordinator is the session **Coordinator: Demo**."}\n'
+  printf '{"type":"PLANNER_RESPONSE","input_tokens":10,"cache_read_tokens":269990}\n'; } >"$w/brain/ag-agent/.system_generated/logs/transcript.jsonl"
+ag "agent-context: agent past soft -> injectSteps" agent-context.sh '~{"injectSteps":[{"systemMessage":{"systemMessage":"Agent at 270k / soft 250k, hard 400k' \
+  "$(printf '{"conversationId":"ag-agent","workspacePaths":["%s"],"hookEventName":"PreInvocation","lastUserInput":"hi"}' "$U")"
+git -C "$U" config --unset coordinator.reportTo
+
 echo "--- Stop and PreInvocation: bare-refs.sh (no final text on Antigravity: records and reminds nothing)"
 ag "bare-refs stop: -> stop"  bare-refs.sh '{"decision":"stop"}' "$(printf '{"conversationId":"ag-coord","hookEventName":"Stop","last_assistant_message":"see #1"}')" stop
 [[ ! -e "$COORDINATOR_HOME/state/ag-coord/bare-refs" ]] && ok "bare-refs: nothing recorded on Antigravity" || bad "bare-refs recorded on Antigravity"

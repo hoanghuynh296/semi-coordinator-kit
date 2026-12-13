@@ -11,6 +11,15 @@
   - **Upgrade:** `claude plugin marketplace update semi`; put the new rule 10 and rule 12 of
     `unit-brief.md` into briefs already written from it. Way back: revert; once released, a
     patch release that reverts it.
+  - Agent context warning hook `agent-context.sh` (#197), on every prompt of an agent session
+    (as `report-guard.sh` detects one), owner turns only, with the brief's own soft and hard
+    figures (else 250k / 400k): one soft line, one midpoint line (soft and hard halfway), then
+    the hard line on every owner turn; resets when context falls back below soft. Never blocks;
+    fails open. Antigravity (PreInvocation through `ag-chain.sh prompt`): unverified.
+    `templates/unit-brief.md` rule 12 says "foreground subagent" again, with its two bans.
+    **Upgrade:** `claude plugin marketplace update semi`, then restart agent sessions;
+    `COORDINATOR_AGENT_CONTEXT=off` switches the hook off. Way back: revert; the hook keeps only
+    `state/<session>/agent-context` under the coordinator home, safe to delete.
 
 - **0.19.0** (2026-12-13): "Leaner prompts": trimmed kit prompts, the daily audit as one script,
   and fewer duplicate review checks (audit #187).
