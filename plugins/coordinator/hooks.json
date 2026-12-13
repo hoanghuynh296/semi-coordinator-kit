@@ -46,8 +46,8 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "bash ./hooks/ag-chain.sh prompt ci-watch-reminder.sh rotation-guard.sh:prompt kit-notice.sh stall-notice.sh bare-refs.sh:prompt",
-        "timeout": 65
+        "command": "bash ./hooks/ag-chain.sh prompt ci-watch-reminder.sh rotation-guard.sh:prompt agent-context.sh kit-notice.sh stall-notice.sh bare-refs.sh:prompt",
+        "timeout": 95
       }
     ],
     "SessionStart": [

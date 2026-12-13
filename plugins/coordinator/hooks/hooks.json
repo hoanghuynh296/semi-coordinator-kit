@@ -73,6 +73,11 @@
           },
           {
             "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/agent-context.sh\"",
+            "timeout": 30
+          },
+          {
+            "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/kit-notice.sh\"",
             "timeout": 10
           },
