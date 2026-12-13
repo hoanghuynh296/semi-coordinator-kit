@@ -90,6 +90,8 @@ reg_values() {
 #   rotation-blocks  the same for rotation-guard.sh
 #   bare-refs      "<count> <example>" of bare issue/PR numbers, until the next prompt; bare-refs-turn
 #                  the refs counted in this turn (both bare-refs.sh)
+#   agent-context  "<soft> <hard> [soft|mid]" of an agent session: its brief's figures and the
+#                  last context warning given (agent-context.sh)
 state_dir() {
   local sid="$1"
   [[ "$sid" =~ ^[A-Za-z0-9_-]+$ ]] || return 1

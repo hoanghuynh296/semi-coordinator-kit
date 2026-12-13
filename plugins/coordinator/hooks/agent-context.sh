@@ -8,10 +8,14 @@
 #   - a user message of its transcript (never an attachment, never a tool result) holds the
 #     brief's line "Your coordinator is the session **Coordinator: <project>**", or it has sent
 #     a report already (report-sent.sh).
-# Thresholds: the brief's own ("Past <N>k (soft)", "<N>k (hard)" in the message that holds the
-# coordinator line), else the kit defaults 250k / 400k. Context: scripts/check-context.sh.
+# Thresholds: the brief's own ("Past <N>k (soft)", "<N>k (hard)" in the
+# first message that holds the coordinator line), else the kit defaults 250k / 400k; a missing
+# one alone is defaulted while soft < hard holds. Context: scripts/check-context.sh, measured
+# first. The brief is read once, at 100k or more (the lowest soft check-context.sh gives: half
+# a 200k window; a lower brief soft warns from 100k), and its figures are kept in the state.
 # Only on owner-started prompts (the notice filter of rotation-guard.sh); a warning counts as
-# given only once printed. State: $COORDINATOR_HOME/state/<session>/agent-context (soft | mid).
+# given only once printed. State, created only for a detected agent:
+# $COORDINATOR_HOME/state/<session>/agent-context, "<soft> <hard> [soft|mid]".
 #   below soft             nothing; the state resets (compaction brings context back down)
 #   soft .. midpoint       the first owner turn: one soft line
 #   midpoint .. hard       the first owner turn past the midpoint: one midpoint line (a jump
@@ -54,18 +58,35 @@ if [[ -z "$tr" || ! -f "$tr" ]]; then
   fi
 fi
 [[ -n "$tr" && -f "$tr" ]] || silent
-d="$(state_dir "$sid")" || silent
-sent=0; [[ -s "$d/reports" ]] && sent=1
+[[ "$sid" =~ ^[A-Za-z0-9_-]+$ ]] || silent
+st="$COORD_HOME/state/$sid/agent-context"
 
-# One pass: is this an agent of that coordinator (the brief's line, as report-guard.sh reads
-# it), and the brief's soft and hard figures. Prints "<soft> <hard>" (0 0: no figures).
-figs="$(python3 -I - "$tr" "$to" "$sent" <<'PY' 2>/dev/null
+# Measure first: tokens only (the thresholds are this hook's, not check-context.sh's).
+line="$(env -u CONTEXT_WINDOW -u SOFT_AT -u HARD_AT -u ROTATE_AT bash "$plugin/scripts/check-context.sh" \
+  --role agent --porcelain "$tr" 2>/dev/null)" || silent
+read -r _ ctx _ <<<"$line"
+[[ "$ctx" =~ ^[0-9]+$ ]] || silent
+soft=""; hard=""; prev=""
+[[ -f "$st" ]] && read -r soft hard prev _ <"$st" 2>/dev/null
+if [[ "$soft" =~ ^[0-9]+$ && "$hard" =~ ^[0-9]+$ ]] && (( soft > 0 && soft < hard )); then
+  # A detected agent with its figures kept: below soft the stage resets.
+  if (( ctx < soft )); then
+    [[ -n "$prev" ]] && { echo "$soft $hard" >"$st" 2>/dev/null || true; }
+    silent
+  fi
+else
+  prev=""
+  (( ctx < 100000 )) && silent
+  sent=0; [[ -s "$COORD_HOME/state/$sid/reports" ]] && sent=1
+  # One pass: is this an agent of that coordinator (the brief's line, as report-guard.sh reads
+  # it), and the figures of its first brief message. Prints "<soft> <hard>" (0: not found).
+  figs="$(python3 -I - "$tr" "$to" "$sent" <<'PY' 2>/dev/null
 import json, re, sys
-n = re.escape(sys.argv[2])
+n = re.escape(sys.argv[2])   # bold as in the brief template, or plain and ending the clause
 pat = re.compile(r"Your coordinator is the session (?:\*\*" + n + r"\*\*|" + n + r"(?=[;.,)]|[ \t]*$))", re.M)
 soft_re = re.compile(r"\bPast <?(\d+)k>? \(soft\)")
 hard_re = re.compile(r"(?<!\w)<?(\d+)k>? \(hard\)")
-def text_of(c):
+def text_of(c):   # a user message's own text; None for tool results
     if isinstance(c, str):
         return c
     if isinstance(c, list):
@@ -73,7 +94,7 @@ def text_of(c):
             return None
         return "\n".join(b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text")
     return None
-agent, soft, hard = sys.argv[3] == "1", 0, 0
+agent, soft, hard, brief = sys.argv[3] == "1", 0, 0, False
 with open(sys.argv[1], encoding="utf-8", errors="replace") as fh:
     for line in fh:
         try:
@@ -90,28 +111,29 @@ with open(sys.argv[1], encoding="utf-8", errors="replace") as fh:
             t = r.get("content") if isinstance(r.get("content"), str) else None
         if t and pat.search(t):
             agent = True
-            s, h = soft_re.search(t), hard_re.search(t)
-            if s and h and not soft:
-                soft, hard = int(s.group(1)) * 1000, int(h.group(1)) * 1000
+            if not brief:
+                brief = True
+                s, h = soft_re.search(t), hard_re.search(t)
+                soft = int(s.group(1)) * 1000 if s else 0
+                hard = int(h.group(1)) * 1000 if h else 0
 if not agent:
     sys.exit(1)
 print(soft, hard)
 PY
 )" || silent
-read -r soft hard _ <<<"$figs"
-[[ "$soft" =~ ^[0-9]+$ && "$hard" =~ ^[0-9]+$ ]] || silent
-(( soft > 0 && soft < hard )) || { soft=250000; hard=400000; }
-
-line="$(env -u CONTEXT_WINDOW -u SOFT_AT -u HARD_AT -u ROTATE_AT bash "$plugin/scripts/check-context.sh" \
-  --role agent --soft "$soft" --hard "$hard" --porcelain "$tr" 2>/dev/null)" || silent
-read -r _ ctx _ <<<"$line"
-[[ "$ctx" =~ ^[0-9]+$ ]] || silent
-st="$d/agent-context"
-if (( ctx < soft )); then rm -f "$st"; silent; fi
+  read -r soft hard _ <<<"$figs"
+  [[ "$soft" =~ ^[0-9]+$ && "$hard" =~ ^[0-9]+$ ]] || silent
+  (( soft > 0 )) || soft=250000
+  (( hard > 0 )) || hard=400000
+  (( soft < hard )) || { soft=250000; hard=400000; }
+  state_dir "$sid" >/dev/null || silent
+  echo "$soft $hard" >"$st" 2>/dev/null || silent
+  (( ctx < soft )) && silent
+fi
 mid=$(( (soft + hard) / 2 ))
-prev="$(cat "$st" 2>/dev/null || true)"
 k() { echo "$(( $1 / 1000 ))k"; }
 figures="soft $(k "$soft"), hard $(k "$hard")"
+next=""
 if (( ctx >= hard )); then
   msg="Agent at $(k "$ctx") / hard $(k "$hard"): stop at the next safe point (commit, push), write the handover (done, left in order, decisions, commands to re-run, traps; per-issue units: into the PR), report \"blocked: rotate\" (unit-brief rule 12)."
 elif (( ctx >= mid )); then
@@ -128,5 +150,5 @@ if (( ag )); then
 else
   out="$(printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":%s}}' "$(json_string "$msg")")"
 fi
-[[ -n "${next:-}" ]] && { echo "$next" >"$st" 2>/dev/null || silent; }
+[[ -n "$next" ]] && { echo "$soft $hard $next" >"$st" 2>/dev/null || silent; }
 printf '%s\n' "$out"

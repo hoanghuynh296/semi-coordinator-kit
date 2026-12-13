@@ -58,6 +58,11 @@ has  "a sent report marks an agent: soft line" 'Agent at 320k / soft 250k, hard 
 transcript a-off 460000
 none "COORDINATOR_AGENT_CONTEXT=off: silent" "$(export COORDINATOR_AGENT_CONTEXT=off; prompt a-off)"
 
+for x in a-plain a-nobrief a-tool a-other c-coord; do
+  [[ ! -e "$COORDINATOR_HOME/state/$x/agent-context" ]] && ok "$x: no agent-context state" || bad "$x: state written"
+done
+[[ ! -e "$COORDINATOR_HOME/state/a-nobrief" ]] && ok "not an agent: no state folder created" || bad "not an agent: state folder created"
+
 echo "--- below soft, soft once, midpoint once, hard every owner turn"
 transcript a1 249999
 none "249999: silent" "$(prompt a1)"
@@ -107,7 +112,8 @@ transcript a4 340000
 has  "before compaction: midpoint line" 'past the midpoint' "$(prompt a4)"
 transcript a4 90000
 none "after compaction (90k): silent" "$(prompt a4)"
-[[ ! -e "$COORDINATOR_HOME/state/a4/agent-context" ]] && ok "reset: state cleared" || bad "reset: state kept"
+[[ "$(cat "$COORDINATOR_HOME/state/a4/agent-context")" == "250000 400000" ]] && ok "reset: stage cleared, figures kept" \
+  || bad "reset: stage kept" "$(cat "$COORDINATOR_HOME/state/a4/agent-context")"
 transcript a4 255000
 has  "past soft again: the soft line again" 'Agent at 255k / soft 250k' "$(prompt a4)"
 
@@ -121,6 +127,21 @@ transcript a5 300000 "$B5"
 has  "brief: hard at 300k" 'Agent at 300k / hard 300k' "$(prompt a5)"
 transcript a6 270000 'Your coordinator is the session **Coordinator: Demo**.\n\nPast 400k (soft), 300k (hard).'
 has  "brief figures soft >= hard: kit defaults" 'Agent at 270k / soft 250k, hard 400k' "$(prompt a6)"
+transcript a-part 190000 'Your coordinator is the session **Coordinator: Demo**.\n\nPast 180k (soft) the owner decides.'
+has  "only the soft figure in the brief: it stays, hard defaults" 'Agent at 190k / soft 180k, hard 400k' "$(prompt a-part)"
+transcript a-hpart 260000 'Your coordinator is the session **Coordinator: Demo**.\n\nPast 300k (hard): stop.'
+has  "only the hard figure in the brief: it stays, soft defaults" 'Agent at 260k / soft 250k, hard 300k' "$(prompt a-hpart)"
+B80='Your coordinator is the session **Coordinator: Demo**.\n\nPast 80k (soft) ... Past 200k (hard).'
+transcript a-low 90000 "$B80"
+none "brief soft 80k, context 90k: under 100k nothing is read" "$(prompt a-low)"
+[[ ! -e "$COORDINATOR_HOME/state/a-low" ]] && ok "under 100k: no state folder" || bad "under 100k: state folder created"
+transcript a-low 100000 "$B80"
+has  "brief soft 80k: warned from 100k" 'Agent at 100k / soft 80k, hard 200k' "$(prompt a-low)"
+transcript a-low 90000 "$B80"
+none "brief soft 80k, back to 90k: past soft, already warned" "$(prompt a-low)"
+transcript a-low 70000 "$B80"
+none "brief soft 80k, 70k: below the kept soft" "$(prompt a-low)"
+[[ "$(cat "$COORDINATOR_HOME/state/a-low/agent-context")" == "80000 200000" ]] && ok "kept figures reset the stage below their soft" || bad "kept figures" "$(cat "$COORDINATOR_HOME/state/a-low/agent-context")"
 transcript a7 270000 'Your coordinator is the session **Coordinator: Demo**.'
 has  "no figures in the brief: kit defaults" 'Agent at 270k / soft 250k, hard 400k' "$(prompt a7)"
 transcript a8 270000
@@ -162,6 +183,17 @@ agt g-hard 450000
 out="$(printf '{"conversationId":"g-hard","hookEventName":"PreInvocation","workspacePaths":["%s"],"lastUserInput":"status?"}' "$U" | bash "$hooks/ag-chain.sh" $(chain_cmd))"
 has  "AG chain: the hard line in one injectSteps" 'Agent at 450k / hard 400k' "$out"
 python3 -I -c 'import json,sys; json.loads(sys.argv[1])' "$out" && ok "AG chain: valid JSON" || bad "AG chain JSON" "$out"
+
+echo "--- drift: detection as report-guard.sh"
+pyblock() { # the coordinator-line pattern and text_of() of a hook's transcript scan
+  awk '/^pat = re.compile\(r"Your coordinator is the session/ { print } /^def text_of/ { f = 1 } f { print } f && /^    return None$/ { f = 0 }' "$1"
+}
+a="$(pyblock "$hooks/agent-context.sh")"; b="$(pyblock "$hooks/report-guard.sh")"
+[[ -n "$a" && "$a" == "$b" ]] && ok "the detection regex and text_of() are identical to report-guard.sh" \
+  || bad "agent detection drifted from report-guard.sh" "$(diff <(printf '%s\n' "$a") <(printf '%s\n' "$b"))"
+notice() { grep -o 'task-notification|cross-session-message|side-sessions-event|ci-monitor-event) *\]\]' "$1" | head -n 1; }
+[[ -n "$(notice "$hooks/agent-context.sh")" && "$(notice "$hooks/agent-context.sh" | tr -d ' ')" == "$(notice "$hooks/rotation-guard.sh" | tr -d ' ')" ]] \
+  && ok "the owner-turn filter is the one of rotation-guard.sh" || bad "owner-turn filter drifted from rotation-guard.sh"
 
 echo "--- wiring"
 python3 -I - "$plugin" <<'PY' && ok "wired: Claude UserPromptSubmit, Antigravity PreInvocation chain" || bad "agent-context wiring"
