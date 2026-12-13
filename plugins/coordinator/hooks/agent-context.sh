@@ -80,7 +80,8 @@ else
   sent=0; [[ -s "$COORD_HOME/state/$sid/reports" ]] && sent=1
   # One pass: is this an agent of that coordinator (the brief's line, as report-guard.sh reads
   # it), and the figures of its first brief message. Prints "<soft> <hard>" (0: not found).
-  figs="$(python3 -I - "$tr" "$to" "$sent" <<'PY' 2>/dev/null
+  # The source is read outside $( ): bash 3.2 misparses a quote in a heredoc inside one.
+  py=""; IFS= read -r -d '' py <<'PY' || true
 import json, re, sys
 n = re.escape(sys.argv[2])   # bold as in the brief template, or plain and ending the clause
 pat = re.compile(r"Your coordinator is the session (?:\*\*" + n + r"\*\*|" + n + r"(?=[;.,)]|[ \t]*$))", re.M)
@@ -120,7 +121,7 @@ if not agent:
     sys.exit(1)
 print(soft, hard)
 PY
-)" || silent
+  figs="$(python3 -I -c "$py" "$tr" "$to" "$sent" 2>/dev/null)" || silent
   read -r soft hard _ <<<"$figs"
   [[ "$soft" =~ ^[0-9]+$ && "$hard" =~ ^[0-9]+$ ]] || silent
   (( soft > 0 )) || soft=250000
