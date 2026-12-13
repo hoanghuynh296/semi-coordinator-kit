@@ -309,14 +309,16 @@ PY4
 for f in references/sessions.md references/templates/unit-brief.md; do
   has "$f" 'stops\? at the next safe point' && has "$f" 'blocked: rotate' && ok "$f: past hard stops and reports blocked: rotate" \
     || bad "$f changed the past-hard behaviour (safe point, blocked: rotate)"
-  has "$f" 'never start a session\|never starts a session' && has "$f" 'in the background' \
-    && has "$f" 'never commits, pushes' && ok "$f: no session, no background subagent, subagent never commits or pushes" \
-    || bad "$f lacks the agent's subagent limits"
   has "$f" 'go on here, or rotate' && has "$f" 'midpoint of soft and hard' && ok "$f: the owner decides past soft, asked again at the midpoint" \
     || bad "$f lacks the owner's decision past soft or the midpoint question"
 done
-has references/sessions.md 'opens a PR or messages anyone' && has references/sessions.md 'owner.s requests verbatim' \
-  && ok "sessions.md: subagent opens no PR, sends nothing, gets the owner's requests" || bad "sessions.md lacks the subagent's PR/message ban or brief contents"
+has references/sessions.md 'never commits, pushes, opens a PR or messages anyone' && has references/sessions.md 'owner.s requests verbatim' \
+  && has references/sessions.md 'never runs a subagent in the background and never starts a session' \
+  && ok "sessions.md: the agent's subagent limits and brief" || bad "sessions.md lacks the agent's subagent limits or brief contents"
+has references/templates/unit-brief.md 'never commits, pushes, opens a PR or messages' && has references/templates/unit-brief.md "An agent's own subagent" \
+  && ok "unit-brief points at the subagent limits" || bad "unit-brief does not point at the subagent limits"
+has references/sessions.md 'With no answer: no new issue' && has references/templates/unit-brief.md 'No answer: finish the current issue' \
+  && ok "sessions.md and unit-brief: no answer keeps the old default" || bad "sessions.md or unit-brief lacks the no-answer default"
 has references/templates/unit-brief.md 'never create an issue' && has references/templates/unit-brief.md 'Do not start that work' \
   && has references/templates/unit-brief.md 'blocked: new work' && ok "unit-brief: new work: goes to the coordinator, never an agent's issue" \
   || bad "unit-brief lacks the new work: rule"

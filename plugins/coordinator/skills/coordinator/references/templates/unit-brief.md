@@ -97,16 +97,16 @@ unit.
     the tree is not clean or the branch cannot be made, report "blocked: <what>". Without
     "(same session)" stop. Do not name or start a next issue yourself. You run only when a
     message arrives, so the coordinator always sends that message after a merge.
-12. Context. Past <250k> (soft): finish the current issue (PR, gate green), take no new one,
-    write `coordination/handover/<unit>.md` in the ledger repo before that PR merges, report
-    "rotate after #<n>". Past soft the owner decides: tell the owner your context, the soft and
+12. Context. Past <250k> (soft) the owner decides: tell the owner your context, the soft and
     hard figures and what each further call re-reads (your whole context), and ask: go on here,
-    or rotate. Their answer decides; no answer: as above. Ask again when your context passes the
-    midpoint of soft and hard (the warning hook's midpoint line, where it prints one). A
-    self-contained piece of this issue may go to a foreground subagent that never commits,
-    pushes or messages (`references/sessions.md`, "An agent's own subagent"); never run one in
-    the background and never start a session. Past <400k> (hard): stop at the next safe
-    point (commit, push), write it (done, left in order, decisions, commands to re-run, traps), report "blocked: rotate".
+    or rotate. Their answer decides; ask again when your context passes the midpoint of soft and
+    hard (the warning hook's midpoint line, where it prints one). No answer: finish the current
+    issue (PR, gate green), take no new one, write `coordination/handover/<unit>.md` in the
+    ledger repo before that PR merges, report "rotate after #<n>". A self-contained piece of
+    this issue may go to a subagent that never commits, pushes, opens a PR or messages
+    (`references/sessions.md`, "An agent's own subagent": its limits). Past <400k> (hard): stop
+    at the next safe point (commit, push), write it (done, left in order, decisions, commands to
+    re-run, traps), report "blocked: rotate".
     <`per-issue` units: no handover file. At hard those sections go into the PR, or the issue.>
 13. Tokens (`references/token-economy.md`): run only the affected tests locally (CI runs the
     full suite); return summaries, never full logs or dumps; wait for a long command inside one

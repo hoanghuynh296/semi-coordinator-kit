@@ -501,7 +501,10 @@ for mode in jq python3; do
   rmdir "$COORDINATOR_HOME/give-ups.log"
   expect_out "next turn blocks again"                  '"decision":"block"' "$(stop coord-1 false)"
   merged 'o/r8#60'; mr coord-1 'gh pr merge 60 -R o/r8' >/dev/null
-  expect_out "Stop reason names the same-session form" '(same session)' "$(stop coord-1 false)"
+  out="$(stop coord-1 false)"
+  expect_out "Stop reason names the same-session form" '(same session)' "$out"
+  expect_out "Stop reason asks the owner past soft"    'ask the owner' "$out"
+  expect_out "Stop reason: no owner, stand by"         'Next: stand by' "$out"
   expect_out "same-session Next clears the guard"      "Next sent for o/r8#60" "$(sm coord-1 SendMessage 'PR o/r8#60 merged. Next: #51 (same session)')"
   expect_eq  "only o/r#7 left after same-session Next" "o/r#7 " "$(pend coord-1)"
   expect_eq  "unregistered Stop: silent"               "" "$(stop lane-7 false)"
