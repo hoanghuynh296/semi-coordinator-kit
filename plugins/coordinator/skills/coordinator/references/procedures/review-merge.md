@@ -77,7 +77,14 @@ the "Review" section of `coordination/PROFILE.md` first. Fallbacks: the appendix
    still queued → send nothing yet, look again next turn. Read its context
    (`mcp__ccd_session_mgmt__get_usage`; fallback its last `Context:` line), then send one message
    `PR #<n> merged. Next: <issue | handover | stand by | done>`:
-   - At or past soft → `Next: handover` (no new issue).
+   - Author past hard, or at or past soft with no further work for it → `Next: handover` (no new
+     issue).
+   - Author at or past soft, further work `#m` for it → ask the owner, with the context figure:
+     keep this session for `#m`, or hand over. Keep → `Next: #<m> (same session)` (a `standing`
+     agent: `Next: #<m> <link>`); hand over → `Next: handover`. No owner in the turn, or the turn
+     ends before the answer → `Next: stand by` and one owner-queue line, never a new issue. The
+     owner's "keep" overrides conditions (2), (3) and (5) below; (1) and (4) still hold, and where
+     one fails, `#m` goes to a fresh session.
    - A `per-issue` agent → `Next: done`, unless ALL hold, then `PR #<n> merged. Next: #<m> (same session)`
      and no archive: (1) `#m` is in the same unit; (2) its measured context is under the
      same-session cap (default 175k, or the profile's Budgets line); (3) you cannot start a

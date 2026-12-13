@@ -45,7 +45,10 @@ pick the procedure, read its file and follow it. Answer in the owner's language.
   when the choice changes what gets created or spent. A question about the code is answered
   directly.
 - Agents report in plain language too: "PR ready" starts `review-merge.md`; "blocked" becomes a
-  decision for you or an owner-queue item; "Draft ready" waits for the owner (`packs/ui-product.md`).
+  decision for you or an owner-queue item; "Draft ready" waits for the owner (`packs/ui-product.md`);
+  `new work:` starts `procedures/ticket.md`: check scope, duplicates, the unit, the risk areas and
+  the release ceiling, file the issue, ask the owner only on a conflict, then hand it out. Never
+  refuse work the owner asked for: ask.
 
 ## Where the human is needed
 

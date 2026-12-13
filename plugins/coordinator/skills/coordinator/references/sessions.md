@@ -40,8 +40,8 @@ notice: `procedures/review-merge.md` step 9 (coordinator), `templates/unit-brief
 - No ack or status pings. An agent is working on its issue or waiting on the coordinator
   (`templates/unit-brief.md` rule 11).
 - One batched message per agent per round, both ways: every message wakes the receiver, which
-  re-reads its whole context. At once only `PR ready:`, `Draft ready:`, "blocked" and a
-  handover; anything else rides in the next of those.
+  re-reads its whole context. At once only `PR ready:`, `Draft ready:`, `new work:` (the owner
+  is waiting on it), "blocked" and a handover; anything else rides in the next of those.
 - Agents report every outcome by message to "Coordinator: <project>" (no turn-end note reaches
   a peer), ending `Context: <k tokens>`, within the profile's length. To the owner: short,
   decisions first.
@@ -68,6 +68,18 @@ and archive friction, subagents cannot be steered by the owner and end with the 
   its agent id; Antigravity `send_message`); gone → a fresh `oneoff-builder` with the PR link
   and the findings only.
 - Same briefs and contracts either way; the tools per runtime: `runtimes.md`.
+
+### An agent's own subagent
+
+- An agent may give a self-contained piece of its **current issue** to a general-purpose
+  subagent: one at a time, in the foreground (`run_in_background: false`), in the agent's own
+  worktree and branch while the agent waits.
+- The subagent never commits, pushes, opens a PR or messages anyone (so never
+  `oneoff-builder`, which does). Its brief carries the owner's requests verbatim, the decisions
+  already taken, the files and these limits.
+- Afterwards the agent reads the diff, runs the local gate and commits.
+- An agent never runs a subagent in the background and never starts a session. A large or
+  design-changing request goes to rotation, not to a subagent.
 
 ## Staffing caps
 
@@ -100,8 +112,12 @@ and archive friction, subagents cannot be steered by the owner and end with the 
   coordinator's. Context is measured, never self-reported from memory: the rotation guard hook
   measures the coordinator's on every owner turn, `review-merge.md` step 9 an agent's before its
   Next; a report's `Context:` line (the agent's own reading of the session tool) is the fallback.
-- **Agent** past soft: no new issue; it finishes the current one (PR, gate green), writes its
-  handover and is replaced; never stop it mid-task. Past hard: it stops at the next safe point
+- **Agent** past soft: the owner decides. The agent tells the owner its context, the soft and
+  hard figures and what each further call re-reads (that whole context), and asks: go on here,
+  or rotate. It asks again when its context passes the midpoint of soft and hard (the warning
+  hook's midpoint line, where it prints one). With no answer: no new issue; it finishes the
+  current one (PR, gate green), writes its handover and is replaced; never stop it mid-task.
+- **Agent** past hard, whatever the owner said at soft: it stops at the next safe point
   (commit, push), writes a full handover, reports "blocked: rotate".
 - **Coordinator** past soft: rotate at the next owner desktop turn; past hard: in this turn
   (the rotation guard reminds, and blocks past hard). Never rotate while a
@@ -109,6 +125,6 @@ and archive friction, subagents cannot be steered by the owner and end with the 
   Remote Control the rotation also becomes the first Owner queue item.
 - The handover is written **before** the session's last PR merges: the coordinator archives a
   `per-issue` session right after its PR merges, and its context is gone.
-- `standing` past a threshold: handover note, fresh session with the same name, archive the old
-  one. `per-issue` sessions write no handover file: at soft they just finish the issue; at hard
-  they write done, left, commands to re-run and traps into the PR (or the issue if no PR yet).
+- `standing` past a threshold (past soft: unless the owner keeps it): handover note, fresh
+  session with the same name, archive the old one. `per-issue` sessions write no handover
+  file: at soft they just finish the issue; at hard they write done, left, commands to re-run and traps into the PR (or the issue if no PR yet).

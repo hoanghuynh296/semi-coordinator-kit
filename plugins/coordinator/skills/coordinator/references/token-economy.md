@@ -59,3 +59,6 @@ first measured project (one release, 13 builders, 13 reviews, one coordinator):
 11. **Measure and improve.** Run the token audit (`references/procedures/token-audit.md`) at
     every release or milestone close, and whenever a session feels slow or costly. A pattern
     that holds beyond the project becomes a rule here; the rest goes into the profile.
+12. **Every message or report wakes its receiver**, which re-reads its whole context
+    (`references/sessions.md`, "Messages"). So an agent waits for its subagent inside its turn
+    and never starts a session (`sessions.md`, "An agent's own subagent").

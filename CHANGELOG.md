@@ -1,5 +1,17 @@
 # Changelog
 
+- **Unreleased**: agent context past soft: the owner decides, agents may use a foreground
+  subagent, new work goes through the coordinator (#196).
+  - Past soft an agent tells the owner the figures and asks: go on here, or rotate; no answer
+    keeps the old default, and past hard nothing changes. The coordinator asks the same before
+    `Next` when the author is at or past soft and has further work.
+  - An agent may give a self-contained piece of its issue to a foreground subagent that never
+    commits, pushes or messages.
+  - New report `new work:`: requests outside the current issue; the coordinator files the issue.
+  - **Upgrade:** `claude plugin marketplace update semi`; put the new rule 10 and rule 12 of
+    `unit-brief.md` into briefs already written from it. Way back: revert; once released, a
+    patch release that reverts it.
+
 - **0.19.0** (2026-12-13): "Leaner prompts": trimmed kit prompts, the daily audit as one script,
   and fewer duplicate review checks (audit #187).
   **Upgrade** (each machine), in order:

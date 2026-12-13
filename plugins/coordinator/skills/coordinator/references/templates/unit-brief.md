@@ -77,7 +77,7 @@ unit.
    branch, report again (rule 4) and wait again.
 9. Anything that costs money is the owner's decision: flag it, do not choose it.
 10. Report only (a) PR ready (rule 4), (b) blocked or decision needed, (c) handover
-    written, (d) `Draft ready:` for an issue that says `Draft: required` (live draft URL and fictional login, then end with the two buttons [Send screenshots] and [Approve], labelled in the profile's owner language; screenshots only on the first; then wait for `Next: build #<n> (same session)`; `packs/ui-product.md`). End every report with `Context: <k tokens>` (your current context size). Every report is a message to the coordinator session by name ("Coordinator:
+    written, (d) `Draft ready:` for an issue that says `Draft: required` (live draft URL and fictional login, then end with the two buttons [Send screenshots] and [Approve], labelled in the profile's owner language; screenshots only on the first; then wait for `Next: build #<n> (same session)`; `packs/ui-product.md`), (e) `new work:`: the requests outside the current issue's scope and acceptance criteria (unsure counts as new work), all in one message, sent at once (the owner is waiting on it). Do not start that work and never create an issue: the coordinator files it and hands it out with a `Next`. No coordinator reachable: report `blocked: new work` and wait. End every report with `Context: <k tokens>` (your current context size). Every report is a message to the coordinator session by name ("Coordinator:
     <project>"); no turn-end note reaches it, so a report you do not send is lost. If a new
     coordinator tells you its name, report to that one from then on. <Subagent fallback: your
     final answer is the report; send no message.> At most <6> lines: issue,
@@ -99,8 +99,14 @@ unit.
     message arrives, so the coordinator always sends that message after a merge.
 12. Context. Past <250k> (soft): finish the current issue (PR, gate green), take no new one,
     write `coordination/handover/<unit>.md` in the ledger repo before that PR merges, report
-    "rotate after #<n>". Past <400k> (hard): stop at the next safe point (commit, push), write it
-    (done, left in order, decisions, commands to re-run, traps), report "blocked: rotate".
+    "rotate after #<n>". Past soft the owner decides: tell the owner your context, the soft and
+    hard figures and what each further call re-reads (your whole context), and ask: go on here,
+    or rotate. Their answer decides; no answer: as above. Ask again when your context passes the
+    midpoint of soft and hard (the warning hook's midpoint line, where it prints one). A
+    self-contained piece of this issue may go to a foreground subagent that never commits,
+    pushes or messages (`references/sessions.md`, "An agent's own subagent"); never run one in
+    the background and never start a session. Past <400k> (hard): stop at the next safe
+    point (commit, push), write it (done, left in order, decisions, commands to re-run, traps), report "blocked: rotate".
     <`per-issue` units: no handover file. At hard those sections go into the PR, or the issue.>
 13. Tokens (`references/token-economy.md`): run only the affected tests locally (CI runs the
     full suite); return summaries, never full logs or dumps; wait for a long command inside one
