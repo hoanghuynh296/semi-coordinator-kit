@@ -304,6 +304,27 @@ assert "tools: Read, Grep, Glob, Bash" in r and "disallowedTools: Edit, Write" i
 assert "\ntools:" not in b
 assert "\ndisallowedTools: Monitor\n" in b and "\nmaxTurns: 200\n" in b  # no timers (#141)
 PY4
+# #196: an agent past soft. Past hard stays as it was; the agent's limits hold in the brief,
+# sessions.md and review-merge; only the owner keeps an agent on new work past soft.
+for f in references/sessions.md references/templates/unit-brief.md; do
+  has "$f" 'stops\? at the next safe point' && has "$f" 'blocked: rotate' && ok "$f: past hard stops and reports blocked: rotate" \
+    || bad "$f changed the past-hard behaviour (safe point, blocked: rotate)"
+  has "$f" 'go on here, or rotate' && has "$f" 'midpoint of soft and hard' && ok "$f: the owner decides past soft, asked again at the midpoint" \
+    || bad "$f lacks the owner's decision past soft or the midpoint question"
+done
+has references/sessions.md 'never commits, pushes, opens a PR or messages anyone' && has references/sessions.md 'owner.s requests verbatim' \
+  && has references/sessions.md 'never runs a subagent in the background and never starts a session' \
+  && ok "sessions.md: the agent's subagent limits and brief" || bad "sessions.md lacks the agent's subagent limits or brief contents"
+has references/templates/unit-brief.md 'never commits, pushes, opens a PR or messages' && has references/templates/unit-brief.md "An agent's own subagent" \
+  && ok "unit-brief points at the subagent limits" || bad "unit-brief does not point at the subagent limits"
+has references/sessions.md 'With no answer: no new issue' && has references/templates/unit-brief.md 'No answer: finish the current issue' \
+  && ok "sessions.md and unit-brief: no answer keeps the old default" || bad "sessions.md or unit-brief lacks the no-answer default"
+has references/templates/unit-brief.md 'never create an issue' && has references/templates/unit-brief.md 'Do not start that work' \
+  && has references/templates/unit-brief.md 'blocked: new work' && ok "unit-brief: new work: goes to the coordinator, never an agent's issue" \
+  || bad "unit-brief lacks the new work: rule"
+has references/procedures/review-merge.md 'Author past hard' && has references/procedures/review-merge.md 'Next: stand by` and one owner-queue line, never a new issue' \
+  && ok "review-merge step 9: no owner answer, no new issue past soft" || bad "review-merge step 9 lacks the past-soft defaults"
+
 # Same-session next issue (0.9.0): the strict conditions are stated where the coordinator and the agent read them.
 for f in references/procedures/review-merge.md references/templates/unit-brief.md; do
   has "$f" '(same session)' && ok "$f gives the same-session Next" || bad "$f lacks the same-session Next"
@@ -813,8 +834,8 @@ for f in md:
         if not first or not first.group(1).startswith("Checklist"): errs.append(f"{f}: the checklist is not first")
 # Command files stay thin wrappers (kept: each is a slash entry the owner may type, loaded only
 # when typed); every reference, agent and the skill has a character budget.
-budget = {sk + "SKILL.md": 7500, ref + "workflow.md": 2500, ref + "sessions.md": 8000,
-          ref + "procedures/review-merge.md": 9200, ref + "state-files.md": 9000,
+budget = {sk + "SKILL.md": 7700, ref + "workflow.md": 2500, ref + "sessions.md": 9200,
+          ref + "procedures/review-merge.md": 9600, ref + "state-files.md": 9000,
           ref + "pitfalls.md": 12500, ref + "profile.md": 16000}
 for f in md:
     cap = budget.get(f, 600 if f.startswith("commands/") else 5000 if f.startswith("agents/") else 10000)

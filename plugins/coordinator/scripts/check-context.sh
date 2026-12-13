@@ -6,7 +6,8 @@
 # Context = input + cache_read + cache_creation tokens of the last assistant turn.
 # One line per session: "<session>  <size>k / <soft|hard> <threshold>k: <level>  <title>", level is
 #   ok    under the soft threshold
-#   SOFT  at or above soft: finish the current issue, take no new one, then rotate
+#   SOFT  at or above soft: finish the current issue, take no new one, then rotate (an agent
+#         first asks the owner, who may keep it: references/sessions.md)
 #   HARD  at or above hard: stop at the next safe point, write the handover,
 #         report "blocked: rotate"
 # The line names the threshold it was measured against: soft for ok and SOFT, hard for HARD.

@@ -90,8 +90,8 @@ which lives in its home file.
     instead. → What one session's permissions deny goes to the owner, not to another session.
 26. **One threshold stopped agents mid-task.** At 250k a session had to hand over at once, even
     halfway through an issue; the fresh session then re-read everything, which cost more than
-    it saved. → Two thresholds: soft (finish the current issue, take no new one, then
-    rotate) and hard (stop at the next safe point and rotate). `check-context.sh` reports both.
+    it saved. → Two thresholds: soft (the owner is told and decides; no answer: finish
+    the current issue, take no new one, then rotate) and hard (stop at the next safe point and rotate). `check-context.sh` reports both.
 27. **Handover after merge came too late.** An agent's last PR merged, the app auto-archived the
     session, and what it knew was lost before it wrote a handover. → The handover is written
     before the session's last PR merges.
