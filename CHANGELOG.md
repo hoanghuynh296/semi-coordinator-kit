@@ -1,7 +1,11 @@
 # Changelog
 
-- **Unreleased**: agent context past soft: the owner decides, agents may use a foreground
-  subagent, new work goes through the coordinator (#196).
+- **0.20.0** (2026-12-14): "Agent context and owner choice": past soft the owner decides,
+  agents may use a foreground subagent, new work goes through the coordinator (#196), and a
+  warning hook in agent sessions (#197).
+  **Upgrade** (each machine), in order:
+  1. Install: `claude plugin marketplace update semi`, then restart agent sessions.
+  2. Put the new rule 10 and rule 12 of `unit-brief.md` into briefs already written from it.
   - Past soft an agent tells the owner the figures and asks: go on here, or rotate; no answer
     keeps the old default, and past hard nothing changes. The coordinator asks the same before
     `Next` when the author is at or past soft and has further work.
