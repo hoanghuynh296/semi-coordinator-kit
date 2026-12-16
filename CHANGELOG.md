@@ -1,5 +1,14 @@
 # Changelog
 
+- **Unreleased**: the Reviewer loads in Antigravity again. Its `tools` frontmatter was a comma
+  string, which Antigravity's loader rejects as YAML (`cannot unmarshal !!str into []string`),
+  so it skipped the agent and `invoke_subagent(TypeName="reviewer")` had nothing to run. `tools`
+  is now a YAML list: Claude Code's `Read, Grep, Glob, Bash` and Antigravity's `read_file,
+  run_command` (each runtime ignores the other's names); `disallowedTools` is unchanged.
+  `agy plugin validate plugins/coordinator` reports no errors.
+  **Upgrade:** `claude plugin marketplace update semi`; on Antigravity `ag-install.sh` once
+  released. Way back: revert.
+
 - **0.20.0** (2026-12-14): "Agent context and owner choice": past soft the owner decides,
   agents may use a foreground subagent, new work goes through the coordinator (#196), and a
   warning hook in agent sessions (#197).
