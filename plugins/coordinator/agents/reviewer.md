@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Independent read-only reviewer for every PR head, and for the spec of a risk-area issue before its agent starts. Give it the repo, PR number and issue link (for a spec only the issue), the risk area and the checklist packs that apply (from the project's PROFILE.md); it returns a verdict and one ranked line per finding. Its APPROVE for the head is the record merge-pr.sh needs.
-tools: Read, Grep, Glob, Bash
+tools: [Read, Grep, Glob, Bash, read_file, run_command]
 disallowedTools: Edit, Write, MultiEdit, NotebookEdit
 subagent: true
 mainAgent: false

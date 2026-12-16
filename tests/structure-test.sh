@@ -295,12 +295,15 @@ grep -q '^- \*\*0\.11\.0\*\*' "$root/CHANGELOG.md" && grep -q '^- \*\*0\.11\.1\*
 grep -q '(CHANGELOG\.md)' "$root/README.md" && ! grep -q '^- \*\*[0-9]*\.[0-9]*\.[0-9]*\*\*' "$root/README.md" \
   && ok "README points at CHANGELOG.md and holds no release entry" || bad "README lacks the CHANGELOG.md link or holds a release entry"
 # Agents keep their Claude Code frontmatter (#40): Claude tool names, read-only Reviewer, no model.
+# The frontmatter must also load in Antigravity (`agy plugin validate`: valid YAML, tools a list).
 python3 -I - "$plugin" <<'PY4' && ok "agents keep Claude Code frontmatter" || bad "agent frontmatter lost its Claude Code tools or names a model"
 import os, sys
 fm = lambda n: open(os.path.join(sys.argv[1], "agents", n)).read().split("---")[1]
 r, b = fm("reviewer.md"), fm("oneoff-builder.md")
 assert "\nmodel:" not in r + b and "\neffort:" not in r + b  # inherit (#94)
-assert "tools: Read, Grep, Glob, Bash" in r and "disallowedTools: Edit, Write" in r
+# tools is a YAML list (Antigravity skips an agent whose comma string is not a list): Claude Code's
+# read-only grants, then Antigravity's native read_file / run_command for the same reads.
+assert "\ntools: [Read, Grep, Glob, Bash, read_file, run_command]\n" in r and "disallowedTools: Edit, Write" in r
 assert "\ntools:" not in b
 assert "\ndisallowedTools: Monitor\n" in b and "\nmaxTurns: 200\n" in b  # no timers (#141)
 PY4
